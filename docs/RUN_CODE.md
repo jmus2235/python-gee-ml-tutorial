@@ -149,4 +149,4 @@ GEE asset IDs: the same as Phase 2 (section 6.2).
 - the out-of-bag error and accuracy, and the resubstitution accuracy of the classifier trained on all points;
 - the accuracy of each fold, the pooled confusion matrix, the overall accuracy, kappa, and the producer's and user's accuracy of each class.
 
-It shows four interactive `geemap` maps: input data layers, threshold masks for non-tree classes (for display only; the classifier uses the manually selected points), reference points by class, and the classified image.
+It shows four interactive `geemap` maps: input data layers, the manually selected non-tree points, reference points by class, and the classified image.
