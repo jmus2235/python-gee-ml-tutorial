@@ -107,10 +107,45 @@ Note: the notebook numbering (v1, v2, v3, v4) does not match the numbered list i
 
 **Earlier claims that are withdrawn.** The Phase 2 notebook reported a test accuracy of 87.5% with a random split of stems. All 16 tree points were in one plot (`CLBJ_043`), so this value does not measure generalization to new locations. The first version of notebook v3 (commit `f2e83b6`) used a plot-level 80/20 split. With one tree plot, the split put all trees in the test set and none in the training set. The "60-75% expected accuracy" in the first documents of notebook v3 was a prediction without data and was wrong.
 
-**Phase 4 (planned; notebook v4).** Test one change at a time with the same cross-validation. Compare the tree accuracy with the baseline of 65.1%. Candidate tests, in this order:
+## Phase 4 (notebook v4): step-wise tests and results (2026-11-28)
 
-1. Mean reflectance in a small window around each stem (for example a 2 m buffer) instead of one pixel.
-2. Class balancing: oversample the rare species in the training folds only.
-3. Fewer bands.
+The first version of notebook v3 has the threshold cells removed (commit `be2ac5b`). Notebook v4 is a copy of v3 with three settings. Each run used the same leave-one-plot-out cross-validation (5 folds, 92 held-out points, 63 tree stems). The baseline "all QUST" gives 65.1% (41 of 63).
 
-Other open items: no-data masking in the classification input (problem 1), airshed handling (problem 2), hyperparameter tuning, feature importance, class probability maps, and removal of the unused threshold steps from the notebook.
+| Run | Tree accuracy | Overall accuracy | Kappa | Rare stems correct (of 22) |
+|---|---|---|---|---|
+| `BUFFER_M = 0`, all bands (v3) | 52.4% (33) | 66.3% | 0.5165 | 0 |
+| `BUFFER_M = 2`, all bands | 55.6% (35) | 66.3% | 0.5224 | 0 |
+| `BUFFER_M = 3`, all bands | 54.0% (34) | 67.4% | 0.5470 | 0 |
+| `BUFFER_M = 2`, oversampling | 54.0% (34) | 64.1% | 0.5113 | 1 |
+| `BUFFER_M = 2`, stride 5 (78 bands) | 52.4% (33) | 65.2% | 0.5096 | 0 |
+| `BUFFER_M = 2`, stride 10 (40 bands) | 55.6% (35) | 66.3% | not recorded | 0 |
+| `BUFFER_M = 2`, importance (30 bands) | 52.4% (33) | 66.3% | 0.5295 | 1 |
+
+**Settings.**
+- `BUFFER_M`: radius of the window (m). The predictors are the mean of the pixels in the window (`reduceRegions`, mean reducer, scale 1). `0` is the single pixel of v3.
+- `OVERSAMPLE`: adds random copies of the training samples of the rare tree classes, until each tree class has as many samples as the largest tree class. It runs on the training samples of each fold only.
+- `BAND_SELECTION`: `'all'`, `'stride'` (every `BAND_STRIDE`-th reflectance band plus the CHM), or `'importance'` (top `N_TOP_BANDS` bands, selected again in each fold from the training samples only).
+
+**Findings.**
+1. No setting beats the baseline. The range of 33 to 35 correct tree stems is inside the noise of 63 stems. A formal test was not done.
+2. The window size gives no clear trend. The number of QUMA3 stems that the classifier labels GRSS rises with the window (1, 3, 4 stems for 0, 2, 3 m). The cause is not tested.
+3. Oversampling reduces the number of rare stems labeled QUST (20, 16, 11 of 22) but does not make them correct. The classifier then also confuses GRSS and QUMA3 in both directions (3 stems each way). The oversampling copies the same 1 to 5 stems of a rare class.
+4. 40 bands give the same tree accuracy as 382 bands. The number of bands is probably not the limit.
+5. The importance ranking is unstable. The top-30 bands came from 115 different bands in 5 folds. No band was in all folds. The CHM was chosen in 4 of 5 folds.
+6. The probable limit is the data, not the settings: JUVI 9, QUMA3 6, and ULCR 7 stems in 2 to 4 plots. This is not proven.
+
+**Decision (2026-11-28).** Report the result with its limits in the Discussion of notebook v4. Final settings: `BUFFER_M = 2`, `OVERSAMPLE = False`, `BAND_SELECTION = 'stride'` with `BAND_STRIDE = 10`. Reason for the band setting: the same tree accuracy as all bands, with fewer predictors.
+
+Items that remain open from the list of the JavaScript problems: no-data masking in the classification input, airshed handling, hyperparameter tuning, class probability maps.
+
+## Phase 5 (planned): more stems of the rare species
+
+Aim: test if more stems of JUVI, QUMA3, and ULCR raise the tree accuracy above the baseline.
+
+Candidate data sources:
+- VST data of other years at CLBJ (the list of bouts is in "Open issue for phase 2"), matched to the 2022 AOP image or to the AOP image of the same year.
+- Other NEON sites. First count the usable stems for each species and site with the same filters and the same rule (at least 5 stems in at least 2 plots). This tells us which sites can support the leave-one-plot-out design. It does not tell us the accuracy.
+
+**Main risk of earlier-year VST data (raised by the user, 2026-11-28).** A tree that was mapped in an earlier year can die or be removed before the AOP flight. The reflectance at its position then shows a dead crown, a gap, or another tree. Trees also grow, and crowns change. Mitigation to test: link each `individualID` to its records in the later bouts. Keep an individual only if its record that is closest to the AOP flight shows `plantStatus` "Live" and the position is still valid. I do not know the revisit schedule of the plots at CLBJ. The NEON user guide for DP1.10098.001 or the bout list of each plot must be checked. Trees that were planted or that grew into the measured size after the VST bout are missing from older data.
+
+Other options (not planned): merge the rare species into one class "other trees" and test it against the baseline.

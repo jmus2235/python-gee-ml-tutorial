@@ -6,7 +6,7 @@ The tutorial is a Python port of an existing random forest classification writte
 
 ## Status
 
-Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 data). Phase 3 complete (leave-one-plot-out cross-validation). The Phase 3 result is negative: the classifier does not predict three of the four tree species at new plots. Phase 4 (step-wise tests to improve it) is planned.
+Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 data). Phase 3 complete (leave-one-plot-out cross-validation). Phase 4 complete (step-wise tests in notebook v4). The result is negative: no tested change raised the tree accuracy above the baseline, and the classifier does not predict three of the four tree species at new plots. The likely limit is the number of stems of the rare species. Phase 5 (more VST data from other years or sites) is planned.
 
 ## Headline results
 
@@ -38,7 +38,28 @@ All 16 tree points of Phase 2 are in one plot (`CLBJ_043`). The test accuracy th
 - OOB accuracy: 72.8%, higher than the cross-validated accuracy, because the OOB estimate ignores the plots.
 - Notebook: `scripts/clbj_rf_classification_v3.ipynb`
 
-The overall accuracy looks acceptable only because the three non-tree classes are easy to separate. Probable causes of the poor tree result (not yet tested): 382 bands for 63 stems, one 1 m pixel for each stem, and the dominance of QUST. Phase 4 will test these causes one at a time.
+The overall accuracy looks acceptable only because the three non-tree classes are easy to separate.
+
+**Phase 4: Step-wise tests** (notebook v4, same cross-validation as Phase 3)
+
+Tree accuracy of 63 stems. The baseline "all QUST" gives 65.1% (41 stems).
+
+| Setting | Tree accuracy | Overall accuracy |
+|---|---|---|
+| Single pixel, 382 bands (v3) | 52.4% (33) | 66.3% |
+| 2 m window, 382 bands | 55.6% (35) | 66.3% |
+| 3 m window, 382 bands | 54.0% (34) | 67.4% |
+| 2 m window, oversampling of rare species | 54.0% (34) | 64.1% |
+| 2 m window, every 5th band (78 bands) | 52.4% (33) | 65.2% |
+| 2 m window, every 10th band (40 bands) | 55.6% (35) | 66.3% |
+| 2 m window, top 30 bands by importance | 52.4% (33) | 66.3% |
+
+- No setting beats the baseline. The differences of 1 to 2 stems are inside the noise of 63 stems (standard error about 6 percentage points; not tested formally).
+- At most 1 of the 22 JUVI, QUMA3, and ULCR stems is correct in any run.
+- 40 bands give the same tree accuracy as 382 bands.
+- The top-30 bands by importance came from 115 different bands in the 5 folds. No band was in all 5 folds. The importance is unstable with 63 stems.
+- Final settings of notebook v4: `BUFFER_M = 2`, `OVERSAMPLE = False`, `BAND_SELECTION = 'stride'` with `BAND_STRIDE = 10`.
+- Probable cause (not proven): the rare species have 6 to 9 stems in 2 to 4 plots, and their spectra overlap with QUST. Phase 5 will add stems.
 
 ## Repository layout
 

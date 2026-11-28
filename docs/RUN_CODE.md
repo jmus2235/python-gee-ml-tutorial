@@ -153,15 +153,27 @@ It shows four interactive `geemap` maps: input data layers, the manually selecte
 
 ### 6.4 `scripts/clbj_rf_classification_v4.ipynb`
 
-**Purpose.** Work in progress. Copy of v3 with step-wise changes to improve the tree accuracy. Each step keeps the leave-one-plot-out cross-validation of v3, so the results are comparable. The notebook has no stored outputs.
+**Purpose.** Work in progress. Copy of v3 with step-wise changes to improve the tree accuracy. Each step keeps the leave-one-plot-out cross-validation of v3, so the results are comparable. The step-wise tests are complete. The final settings (the defaults in the notebook) are `BUFFER_M = 2`, `OVERSAMPLE = False`, and `BAND_SELECTION = 'stride'` with `BAND_STRIDE = 10` (40 bands). The expected tree accuracy with these settings is 55.6% (35 of 63 stems). The baseline is 65.1%.
 
 **Step 1: window mean.** The setting `BUFFER_M` (cell "Extract Predictor Values", Step 4) sets the radius in meters. The predictors of each reference point are the mean of all pixels within this radius. `BUFFER_M = 0` gives the single-pixel method of v3. `BUFFER_M = 2` is the v4 setting.
 
+**Step 2: oversample the rare species.** The setting `OVERSAMPLE` (cell "Balance the Training Data", Step 4) switches the balancing on or off. If it is `True`, the function `balance_training` adds random copies of the training samples of the rare tree classes. Each tree class then has as many samples as the largest tree class of the same training set. The function runs on the training samples of each fold only. The held-out samples do not change. The non-tree classes are not oversampled. `OVERSAMPLE = False` gives the result of step 1. Result of 2026-11-28 with `OVERSAMPLE = True`: tree accuracy 54.0% (34 of 63), overall accuracy 64.1%. Step 2 did not improve the result, so the default is now `False`.
+
+**Step 3: fewer predictor bands.** The setting `BAND_SELECTION` (cell "Choose the Predictor Bands", Step 4) has three values. `'all'` uses all 382 bands. `'stride'` uses every `BAND_STRIDE`-th reflectance band and the CHM. `'importance'` uses the `N_TOP_BANDS` bands with the highest importance. The cross-validation selects the bands again in each fold, from the training samples only. This keeps the held-out plot out of the selection. The cell after the comparison cell shows how many bands each fold used and how many bands all folds share.
 **Inputs, prerequisites, and how to run.** Same as v3 (section 6.3).
 
-**How to compare runs.**
-1. Run the notebook with `BUFFER_M = 0`. The result must match v3 (tree accuracy 52.4%, 33 of 63). If it does not, stop and find the cause.
-2. Run the notebook with `BUFFER_M = 2`.
-3. Read the cell "Compare the Tree Accuracy with the Baseline". It prints the tree accuracy, the baseline (all stems labeled with the most common species, 65.1% for v3), and the difference.
+**How to compare runs.** All runs use `BUFFER_M = 2` and `OVERSAMPLE = False`, except where noted. The result is the tree accuracy (63 stems).
+1. `BUFFER_M = 0`, `BAND_SELECTION = 'all'`: 52.4% (33). This must match v3. If it does not, stop and find the cause.
+2. `BAND_SELECTION = 'all'`: 55.6% (35).
+3. `OVERSAMPLE = True`, `BAND_SELECTION = 'all'`: 54.0% (34).
+4. `BAND_SELECTION = 'stride'`, `BAND_STRIDE = 5`: 52.4% (33). `BAND_STRIDE = 10`: 55.6% (35).
+5. `BAND_SELECTION = 'importance'`, `N_TOP_BANDS = 30`: 52.4% (33). This run trains one more classifier in each fold, so it takes longer.
+6. `BUFFER_M = 3`, `BAND_SELECTION = 'all'`: 54.0% (34).
+
+Read the cell "Compare the Tree Accuracy with the Baseline" after each run. It prints the tree accuracy, the baseline, and the difference. A difference of 1 to 2 stems is inside the noise.
 
 **Smoke test (2026-11-28).** The window-mean extraction ran on 2 points with `BUFFER_M` = 0 and 2. Both returned 429 properties (426 bands, CHM, `class`, `fold`). I did not run the full notebook.
+
+**Smoke test of step 2 (2026-11-28).** The function `balance_training` ran on a synthetic `FeatureCollection` (class counts 5, 2, 33, 1 for the tree classes and 8 for a non-tree class). The counts after balancing were 33, 33, 33, 33, and 8. I did not run the full notebook.
+
+**Smoke test of step 3 (2026-11-28).** The function `select_bands` ran in all three modes on a synthetic `FeatureCollection` (40 samples, 40 reflectance bands, the CHM, one informative band). `'all'` returned 41 bands, `'stride'` with a stride of 5 returned 9 bands, and `'importance'` with `N_TOP_BANDS = 5` returned 5 bands and ranked the informative band first. I did not run the full notebook.
