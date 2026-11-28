@@ -150,3 +150,18 @@ GEE asset IDs: the same as Phase 2 (section 6.2).
 - the accuracy of each fold, the pooled confusion matrix, the overall accuracy, kappa, and the producer's and user's accuracy of each class.
 
 It shows four interactive `geemap` maps: input data layers, the manually selected non-tree points, reference points by class, and the classified image.
+
+### 6.4 `scripts/clbj_rf_classification_v4.ipynb`
+
+**Purpose.** Work in progress. Copy of v3 with step-wise changes to improve the tree accuracy. Each step keeps the leave-one-plot-out cross-validation of v3, so the results are comparable. The notebook has no stored outputs.
+
+**Step 1: window mean.** The setting `BUFFER_M` (cell "Extract Predictor Values", Step 4) sets the radius in meters. The predictors of each reference point are the mean of all pixels within this radius. `BUFFER_M = 0` gives the single-pixel method of v3. `BUFFER_M = 2` is the v4 setting.
+
+**Inputs, prerequisites, and how to run.** Same as v3 (section 6.3).
+
+**How to compare runs.**
+1. Run the notebook with `BUFFER_M = 0`. The result must match v3 (tree accuracy 52.4%, 33 of 63). If it does not, stop and find the cause.
+2. Run the notebook with `BUFFER_M = 2`.
+3. Read the cell "Compare the Tree Accuracy with the Baseline". It prints the tree accuracy, the baseline (all stems labeled with the most common species, 65.1% for v3), and the difference.
+
+**Smoke test (2026-11-28).** The window-mean extraction ran on 2 points with `BUFFER_M` = 0 and 2. Both returned 429 properties (426 bands, CHM, `class`, `fold`). I did not run the full notebook.
