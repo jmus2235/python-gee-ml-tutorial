@@ -177,3 +177,7 @@ Read the cell "Compare the Tree Accuracy with the Baseline" after each run. It p
 **Smoke test of step 2 (2026-11-28).** The function `balance_training` ran on a synthetic `FeatureCollection` (class counts 5, 2, 33, 1 for the tree classes and 8 for a non-tree class). The counts after balancing were 33, 33, 33, 33, and 8. I did not run the full notebook.
 
 **Smoke test of step 3 (2026-11-28).** The function `select_bands` ran in all three modes on a synthetic `FeatureCollection` (40 samples, 40 reflectance bands, the CHM, one informative band). `'all'` returned 41 bands, `'stride'` with a stride of 5 returned 9 bands, and `'importance'` with `N_TOP_BANDS = 5` returned 5 bands and ranked the informative band first. I did not run the full notebook.
+
+### 6.5 `scripts/clbj_rf_classification_v5.ipynb`
+
+**Purpose.** Phase 5, work in progress. Copy of v4 with its final settings. The aim is to add stems of the rare species from VST bouts of other years. Nothing of Phase 5 is implemented in the notebook yet, so it gives the v4 result (tree accuracy 55.6%, 35 of 63 stems). Inputs, prerequisites, and how to run: same as v3 (section 6.3).
