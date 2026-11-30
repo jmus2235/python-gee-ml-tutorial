@@ -201,3 +201,17 @@ Few site-years have many stems for every species. Filter: at least 4 species, at
 - 24 plots mean 24 folds and 24 classifiers for each run. I did not measure the Earth Engine compute use. Grouping several plots in one fold is an option.
 
 **Date conflicts between the CSV and the file names of DP1.30006.001** (the script used the CSV): GRSM 2022 (132 days), RMNP 2022 (39), SOAP 2023 (31), RMNP 2023 (22), NIWO 2023 (14), DEJU 2024 (12). Not resolved. RMNP 2023 and NIWO 2023 also have wide surveys (65 and 29 days). The row `D12 YELL 2024` of the CSV has the dates of 2022. STEI 2017 still has 0 usable stems from 1,162 individuals (cause unknown).
+
+### Decision: WREF 2022 (2026-11-30)
+
+The user rejected RMNP 2025: only 25% of the flight area was collected with less than 10% cloud cover. WREF 2022 has 100% of the area under less than 10% cloud cover. The image band `Weather_Quality_Indicator` agrees: the value is 1 (less than 10% cloud cover) for all pixels of the WREF TOS boundary. The cloud cover is not part of the survey script. The survey could read this band for every site-year (not done).
+
+Facts of WREF 2022 (cached VST data and Earth Engine, checked 2026-11-30):
+- The image `2022_WREF_5` has 442 bands. The band `Acquisition_Date` gives 20220712 to 20220714 over the TOS boundary (mode 20220712). The band `Acquisition_Date` of `2022_CLBJ_6` gives 20220506, which is the date of the user. This band is a source of the flight date for every image.
+- The band `Cast_Shadow` marks only terrain shadow (45 of about 419,000 pixels at 10 m). It does not mark tree shade.
+- 506 stems in 18 plots after the species rule: TSHE 189, PSMEM 164, ABAM 115, THPL 22, TABR2 16. The VST records are 71 to 125 days from the flight (median 97).
+- Only 42 stems (8%) are in full sun. Of TSHE, 98 of 189 stems are mostly shaded. Median heights: PSMEM 27.5 m, TSHE 13.9 m, ABAM 11.5 m. With a strict filter (Full sun or Open grown, 3 m or more): PSMEM 34, TSHE 5, ABAM 3.
+- Hypothesis (not tested): the sensor sees the top of the canopy, so the spectrum at a shaded TSHE or ABAM stem can be the spectrum of a PSMEM crown. The classifier then labels shaded stems with the overstory species. The new notebook reports the accuracy by canopy position and by height divided by the CHM.
+- The user needs more shaded spectra (more SHADE points) for the training and test sets. With 18 plots, each class needs at least 18 points (one for each fold), and 36 points is better.
+
+Notebook: `scripts/wref_rf_classification_v1.ipynb` (see `docs/RUN_CODE.md`, section 6.8). Not run yet.

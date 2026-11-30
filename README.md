@@ -6,7 +6,7 @@ The tutorial is a Python port of an existing random forest classification writte
 
 ## Status
 
-Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 data). Phase 3 complete (leave-one-plot-out cross-validation). Phase 4 complete (step-wise tests in notebook v4). Phase 5 complete (notebook v5: more stems from the VST bouts of 2021 and 2022). The result is negative: no tested change raised the tree accuracy above the baseline. With 149 stems, the classifier recognizes JUVI in part, but not QUMA3, ULCR, or SILA20. The number of stems is not the only limit. The next candidate is another NEON site with more stems (not started).
+Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 data). Phase 3 complete (leave-one-plot-out cross-validation). Phase 4 complete (step-wise tests in notebook v4). Phase 5 complete (notebook v5: more stems from the VST bouts of 2021 and 2022). The result is negative: no tested change raised the tree accuracy above the baseline. With 149 stems, the classifier recognizes JUVI in part, but not QUMA3, ULCR, or SILA20. The number of stems is not the only limit. A survey of the VST data of all sites chose WREF 2022 as the next site (tall conifers, whole flight area under less than 10% cloud cover). The notebook `scripts/wref_rf_classification_v1.ipynb` exists and has not been run.
 
 ## Headline results
 
