@@ -180,4 +180,28 @@ Read the cell "Compare the Tree Accuracy with the Baseline" after each run. It p
 
 ### 6.5 `scripts/clbj_rf_classification_v5.ipynb`
 
-**Purpose.** Phase 5, work in progress. Copy of v4 with its final settings. The aim is to add stems of the rare species from VST bouts of other years. Nothing of Phase 5 is implemented in the notebook yet, so it gives the v4 result (tree accuracy 55.6%, 35 of 63 stems). Inputs, prerequisites, and how to run: same as v3 (section 6.3).
+**Purpose.** Phase 5. Copy of v4 with its final settings, and with a new VST selection. v5 downloads VST data from 2021-11 to 2022-12. For each individual, it keeps the apparent individual record that is closest to the AOP flight (`FLIGHT_DATE = '2022-05-06'`). It uses only individuals with a record at most `MAX_DAYS_FROM_FLIGHT = 200` days from the flight. Both settings are in the VST download cell (Step 2). The result is 149 tree stems in 10 plots (JUVI 26, QUMA3 29, QUST 79, SILA20 5, ULCR 10), so there are 10 folds and five tree classes.
+
+**Result of the run of 2026-11-30** (`BUFFER_M = 2`, `BAND_SELECTION = 'stride'`, `BAND_STRIDE = 10`).
+- `OVERSAMPLE = False` (default): tree accuracy 52.4% (78 of 149), baseline 53.0% (79), overall accuracy 59.0%, kappa 0.3945.
+- `OVERSAMPLE = True`: tree accuracy 42.3% (63 of 149), overall accuracy 50.0%, kappa 0.3388.
+
+**Inputs, prerequisites, and how to run.** Same as v3 (section 6.3), including the `NEON_TOKEN` environment variable. The cross-validation trains one random forest for each plot (10 classifiers), so it takes longer than v3. I did not measure the run time or the Earth Engine compute use. The notebook stores no outputs.
+
+**Smoke test (2026-11-30).** The VST download from 2021-11 and the new selection ran outside the notebook (without the location API step). They gave 194 stems in 11 plots before the species rule, with the same counts for each species as `scripts/vst_bout_check.py`.
+
+### 6.6 `scripts/vst_bout_check.py`
+
+**Purpose.** Phase 5 data check. It lists the VST bouts at CLBJ (all years), counts the plots for each year, and counts the stems that pass the Phase 3 filters for each species, with the record that is closest to the flight. It tests how far the records are from the flight, and how many stems a window of 90, 200, 365, 730, or 5000 days gives.
+
+**Inputs.** DP1.10098.001 for site CLBJ, all years, from the NEON API. The `NEON_TOKEN` environment variable (read, never printed).
+
+**How to run.**
+
+```
+conda run -n neon-gee-rf python scripts/vst_bout_check.py [FLIGHT_DATE]
+```
+
+`FLIGHT_DATE` is optional (format `YYYY-MM-DD`). The default is `2022-05-06`. The first run downloads the data (about 1 minute). Later runs read the cache.
+
+**Outputs.** Printed tables. CSV files in `data/vst_clbj/` (git does not track them): the three tables that the script uses, and `closest_record_per_individual.csv`. To download again, delete the folder `data/vst_clbj/`.

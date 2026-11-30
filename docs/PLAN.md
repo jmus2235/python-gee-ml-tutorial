@@ -138,14 +138,46 @@ The first version of notebook v3 has the threshold cells removed (commit `be2ac5
 
 Items that remain open from the list of the JavaScript problems: no-data masking in the classification input, airshed handling, hyperparameter tuning, class probability maps.
 
-## Phase 5 (planned): more stems of the rare species
+## Phase 5 (notebook v5): more stems of the rare species (2026-11-30)
 
 Aim: test if more stems of JUVI, QUMA3, and ULCR raise the tree accuracy above the baseline.
 
-Candidate data sources:
-- VST data of other years at CLBJ (the list of bouts is in "Open issue for phase 2"), matched to the 2022 AOP image or to the AOP image of the same year.
-- Other NEON sites. First count the usable stems for each species and site with the same filters and the same rule (at least 5 stems in at least 2 plots). This tells us which sites can support the leave-one-plot-out design. It does not tell us the accuracy.
+**Data facts (checked 2026-11-30 with `scripts/vst_bout_check.py`, NEON Data API, DP1.10098.001 at CLBJ, all years).**
 
-**Main risk of earlier-year VST data (raised by the user, 2026-11-28).** A tree that was mapped in an earlier year can die or be removed before the AOP flight. The reflectance at its position then shows a dead crown, a gap, or another tree. Trees also grow, and crowns change. Mitigation to test: link each `individualID` to its records in the later bouts. Keep an individual only if its record that is closest to the AOP flight shows `plantStatus` "Live" and the position is still valid. The user believes that the CLBJ plots are sampled every year, except possibly 2020 (not verified; check the bout list of the VST data and the NEON user guide for DP1.10098.001). If this is true, most individuals have a record close to the 2022 flight, and the status check is possible for earlier-year data. Notebook: `scripts/clbj_rf_classification_v5.ipynb` (a copy of v4 with a note; nothing is implemented yet). Trees that were planted or that grew into the measured size after the VST bout are missing from older data.
+- The CLBJ plots are **not** measured every year. About 5 plots are measured every year. The other plots are measured in some years only.
+- Bouts (apparent individual table): 2016: 47 plots. 2017, 2018, 2019: 29 plots each. 2020: 5. 2021 (`vst_CLBJ_2021`, 2021-11-22 to 2022-04-06): 13. 2022 (November): 5. 2023: 5. 2024: 21. 2025: 5.
+- The AOP flight at CLBJ in 2022 was on 2022-05-06 (date from the user; the Earth Engine image has no date property, and the NEON Data API confirms only the month).
+- The Phase 3 download (2022-04 to 2022-12) missed the first part of `vst_CLBJ_2021` (2021-11 to 2022-03). That part holds the records of 13 plots, 160 to 190 days before the flight.
+- For each individual, we took the record that is closest to the flight. 853 individuals have a record within 200 days. No individual has a closest record between 200 and 365 days, so any window from 200 to 365 days gives the same stems.
+- Stems that pass the Phase 3 filters (plot count in parentheses): QUST 79 (9), QUMA3 29 (6), JUVI 26 (5), ULCR 10 (4), SILA20 5 (2). PRAN3 (23 stems) and CODR (19 stems) are in one plot each, so the species rule drops them.
+- Heights: SILA20 median 1.3 m (4 of 5 stems are saplings). QUMA3 median 7.3 m, QUST 8.0 m. With a strict filter (Full sun or Open grown, height of 3 m or more), JUVI has 0 stems, QUMA3 3, and ULCR 1.
+- Of the individuals, 1,028 have a record in one calendar year only.
 
-Other options (not planned): merge the rare species into one class "other trees" and test it against the baseline.
+**Decisions.**
+
+1. **VST window:** download from 2021-11 to 2022-12. Keep the apparent individual record that is closest to `FLIGHT_DATE` for each individual. Use only individuals with a record at most `MAX_DAYS_FROM_FLIGHT = 200` days from the flight. `plantStatus` of this record decides if the individual is alive.
+2. The Phase 3 filters and species rule do not change. The species rule now keeps five species (SILA20 is new).
+3. Final settings of v5: `BUFFER_M = 2`, `OVERSAMPLE = False`, `BAND_SELECTION = 'stride'`, `BAND_STRIDE = 10`.
+4. The bug in the first version of the check script (`groupby().first()` mixed fields of different records) is fixed. Do not use `groupby().first()` to select a record.
+
+**Results** (149 tree stems in 10 plots, 178 held-out points, leave-one-plot-out cross-validation, 10 folds).
+
+| Run | Baseline | Tree accuracy | Overall accuracy | Kappa | Rare stems correct (of 70) |
+|---|---|---|---|---|---|
+| v4 final settings (63 stems, 5 plots, for comparison) | 65.1% (41) | 55.6% (35) | 66.3% | not recorded | 0 of 22 |
+| v5, `OVERSAMPLE = False` | 53.0% (79) | 52.4% (78) | 59.0% | 0.3945 | 9 |
+| v5, `OVERSAMPLE = True` | 53.0% (79) | 42.3% (63) | 50.0% | 0.3388 | 14 |
+
+- No setting beats the baseline. Without oversampling, the difference is 1 stem. The standard error of one accuracy value is about 4 percentage points (larger in fact, because stems in a plot are not independent). A formal test was not done.
+- JUVI is partly recognized without oversampling: 9 of 26 stems, user's accuracy 60.0%. QUMA3 (29 stems), ULCR (10), and SILA20 (5) have 0 correct stems. 24 of 29 QUMA3 stems go to QUST. Both are oaks. The cause is not tested.
+- The number of stems is not the only limit: QUMA3 has nearly as many stems as JUVI and is not recognized.
+- SILA20 is probably not visible (saplings). 4 of 5 stems go to GRSS. Not compared with the CHM.
+- Oversampling makes the result worse (net 15 stems fewer): QUST loses 20 correct stems, the rare species gain 5. SILA20 copies make 2 GRSS points and 1 SHADE point predicted as SILA20. One run for each setting. The random seed was not changed, so the variation is unknown.
+- Tree accuracy per held-out plot (no oversampling): 0.0% (`CLBJ_035`, 4 stems) to 92.9% (`CLBJ_003`, 14 stems).
+- Non-tree accuracy 27 of 29 (93.1%). One SHADE point had no valid pixel.
+
+**Open risks of the v5 data.** The records of `vst_CLBJ_2021` are from winter, 160 to 190 days before the flight. A tree can die in that time. I do not know how NEON assigns `plantStatus` to leafless deciduous trees (check the user guide of DP1.10098.001). Positions were not checked against the NEON location API beyond the geoNEON formula. The taxon is from `vst_mappingandtagging`, and `vst_identificationHistory` was not used.
+
+**Options not tested.** Merge QUST and QUMA3 into "Quercus" (108 stems, baseline 72%). Merge the rare species into "other trees". Raise the minimum height to remove invisible stems (SILA20 then falls below the species rule). Repeat the runs with other random seeds.
+
+**Next candidate: another NEON site.** 153 images exist in `HSI_REFL/002` (2017 to 2026). Count the usable stems for each species and site with the same filters and the same rule (at least 5 stems in at least 2 plots) in a separate script. This tells us which sites support the leave-one-plot-out design. It does not tell us the accuracy. A new site needs its own flight date, UTM zone, non-tree points, and site assets (see `docs/handoffs/HANDOFF-2026-11-30.md`).

@@ -6,7 +6,7 @@ The tutorial is a Python port of an existing random forest classification writte
 
 ## Status
 
-Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 data). Phase 3 complete (leave-one-plot-out cross-validation). Phase 4 complete (step-wise tests in notebook v4). The result is negative: no tested change raised the tree accuracy above the baseline, and the classifier does not predict three of the four tree species at new plots. The likely limit is the number of stems of the rare species. Phase 5 (more VST data from other years or sites) is planned.
+Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 data). Phase 3 complete (leave-one-plot-out cross-validation). Phase 4 complete (step-wise tests in notebook v4). Phase 5 complete (notebook v5: more stems from the VST bouts of 2021 and 2022). The result is negative: no tested change raised the tree accuracy above the baseline. With 149 stems, the classifier recognizes JUVI in part, but not QUMA3, ULCR, or SILA20. The number of stems is not the only limit. The next candidate is another NEON site with more stems (not started).
 
 ## Headline results
 
@@ -60,6 +60,20 @@ Tree accuracy of 63 stems. The baseline "all QUST" gives 65.1% (41 stems).
 - The top-30 bands by importance came from 115 different bands in the 5 folds. No band was in all 5 folds. The importance is unstable with 63 stems.
 - Final settings of notebook v4: `BUFFER_M = 2`, `OVERSAMPLE = False`, `BAND_SELECTION = 'stride'` with `BAND_STRIDE = 10`.
 - Probable cause (not proven): the rare species have 6 to 9 stems in 2 to 4 plots, and their spectra overlap with QUST. Phase 5 will add stems.
+
+**Phase 5: more stems of the rare species** (notebook v5, same cross-validation, VST bouts of 2021 and 2022)
+
+CLBJ plots are not measured every year (about 5 plots every year, the others in some years only). The Phase 3 download missed the first part of the bout `vst_CLBJ_2021` (2021-11 to 2022-03). v5 downloads from 2021-11 and keeps, for each individual, the record that is closest to the AOP flight (2022-05-06), at most 200 days away. Result: 149 tree stems in 10 plots (QUST 79, QUMA3 29, JUVI 26, ULCR 10, SILA20 5) + 29 non-tree points.
+
+| Run | Baseline (all QUST) | Tree accuracy | Overall accuracy | Kappa |
+|---|---|---|---|---|
+| v5, no oversampling | 53.0% (79 of 149) | 52.4% (78) | 59.0% | 0.3945 |
+| v5, oversampling | 53.0% (79 of 149) | 42.3% (63) | 50.0% | 0.3388 |
+
+- The tree accuracy is not above the baseline (1 stem less, inside the noise; not tested formally). Oversampling makes it worse.
+- JUVI is partly recognized (9 of 26 stems, user's accuracy 60.0%). QUMA3 (29 stems), ULCR (10), and SILA20 (5) have 0 correct stems. 24 of 29 QUMA3 stems go to QUST (both are oaks; cause not tested). SILA20 stems are saplings (median 1.3 m) and are probably not visible.
+- The tree accuracy of a held-out plot is between 0.0% and 92.9%.
+- Final settings of v5: `BUFFER_M = 2`, `OVERSAMPLE = False`, `BAND_SELECTION = 'stride'`, `BAND_STRIDE = 10`.
 
 ## Repository layout
 
