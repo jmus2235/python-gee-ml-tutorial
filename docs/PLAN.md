@@ -181,3 +181,23 @@ Aim: test if more stems of JUVI, QUMA3, and ULCR raise the tree accuracy above t
 **Options not tested.** Merge QUST and QUMA3 into "Quercus" (108 stems, baseline 72%). Merge the rare species into "other trees". Raise the minimum height to remove invisible stems (SILA20 then falls below the species rule). Repeat the runs with other random seeds.
 
 **Next candidate: another NEON site.** 153 images exist in `HSI_REFL/002` (2017 to 2026). Count the usable stems for each species and site with the same filters and the same rule (at least 5 stems in at least 2 plots) in a separate script. This tells us which sites support the leave-one-plot-out design. It does not tell us the accuracy. A new site needs its own flight date, UTM zone, non-tree points, and site assets (see `docs/handoffs/HANDOFF-2026-11-30.md`).
+
+### Site survey result (2026-11-30, `scripts/vst_site_survey.py`, flight dates from `data/aop_flight_dates.csv`)
+
+The user ran the survey for all 54 sites of `HSI_REFL/002` (153 images). 35 sites gave rows (101 site-years). The other sites have no VST data (aquatic sites) or no flight date. In 16 site-years, no species passes the species rule. The column `unmapped` is 0 in all rows. These are counts of stems, not accuracies.
+
+Few site-years have many stems for every species. Filter: at least 4 species, at least 10 plots, and at least 15 stems for every kept species.
+
+| Site, year | Flight date | Species | Stems | Plots | Baseline | Fewest stems of one species |
+|---|---|---|---|---|---|---|
+| RMNP 2025 | 2025-08-17 | 7 | 890 | 24 | 0.41 | 54 |
+| WREF 2022 | 2022-07-12 | 5 | 506 | 18 | 0.37 | 16 |
+| NIWO 2023 | 2023-08-07 | 4 | 596 | 15 | 0.39 | 16 |
+| BONA 2024 | 2024-07-16 | 4 | 428 | 14 | 0.51 | 16 |
+
+- RMNP 2025: PICOL 367 stems (19 plots), ABLAL 137 (8), PSME 120 (13), PIEN 87 (11), POTR5 69 (7), PIPOS 56 (9), PIFL2 54 (9). Median height 10.2 m. The survey is 9 days wide. The CSV date and the file-name date differ by 3 days. The VST data of 2025 are provisional.
+- Sites with more stems have species with few stems: HARV 2025 (11 species, 928 stems, 20 plots; fewest stems 6), TALL 2024 (19 species, 880 stems, 35 plots; fewest 6), UNDE 2022 (12 species, 654 stems; fewest 5), BART 2024 (8 species, 773 stems; fewest 12). They have the same limit as CLBJ for the rarest species.
+- RMNP 2025 has 7 species, so the class labels 0 to 6 do not collide with the non-tree labels 7, 8, and 9. A site with more than 7 species needs new labels.
+- 24 plots mean 24 folds and 24 classifiers for each run. I did not measure the Earth Engine compute use. Grouping several plots in one fold is an option.
+
+**Date conflicts between the CSV and the file names of DP1.30006.001** (the script used the CSV): GRSM 2022 (132 days), RMNP 2022 (39), SOAP 2023 (31), RMNP 2023 (22), NIWO 2023 (14), DEJU 2024 (12). Not resolved. RMNP 2023 and NIWO 2023 also have wide surveys (65 and 29 days). The row `D12 YELL 2024` of the CSV has the dates of 2022. STEI 2017 still has 0 usable stems from 1,162 individuals (cause unknown).
