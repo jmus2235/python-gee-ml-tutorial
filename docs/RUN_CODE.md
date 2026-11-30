@@ -224,10 +224,12 @@ The first command runs all sites (about 50 downloads; I did not measure the run 
 **Outputs.** A printed table and two CSV files in `output/` (git does not track them): `vst_site_survey.csv` (one row for each site and year) and `vst_site_survey_species.csv` (one row for each site, year, and species).
 
 **Limits.**
-- The exact flight date is not known. The script uses the 15th of the flight month (error of about 15 days).
+- The flight date comes from the dates in the file names of the flightline product DP1.30006.001. A site is often flown on several days, so the script uses the median date. The column `flight_days` gives the spread between the first and the last date (0 to 13 days in the two test sites). If the file names have no date, the script uses the 15th of the month (the column `date_source` shows this).
+- The 200-day window cuts through a VST bout in some site-years, so the counts depend on the flight date. Example: CLBJ 2024 gave 49 stems (2 species) with the 15th of May as flight date, and 49 stems (3 species) with the date 2024-05-20. For CLBJ 2022 the gap between 200 and 365 days is empty, so the date does not matter. Check the column `individuals_in_window` of a candidate before you trust it.
+- If a site was flown in more than one month of the same year, the script uses the first month only (the column `months_with_data` shows the number).
 - Stem positions are not checked against the NEON location API.
 - The filters keep short and shaded stems that the sensor may not see. Read the column `median_height`.
 - The 2025 VST data are PROVISIONAL.
 - Read the column `unmapped`. A high value means that many individuals in the window have no mapping record, so the stem counts are too low.
 
-**Smoke test (2026-11-30, sites CLBJ and HARV).** CLBJ 2022 gave 5 species, 149 stems, 10 plots, and a baseline of 0.53. This is the same as notebook v5. Other rows: CLBJ 2025: 7 species, 191 stems, 17 plots, baseline 0.61. HARV 2025: 11 species, 928 stems, 20 plots, baseline 0.31. HARV 2022: 7 species, 229 stems, 5 plots. These counts are not accuracies. I did not run the other sites.
+**Smoke test (2026-11-30, sites CLBJ and HARV).** CLBJ 2022 (flight date 2022-05-06) gave 5 species, 149 stems, 10 plots, and a baseline of 0.53. This is the same as notebook v5. Other rows: CLBJ 2025 (2025-05-31): 7 species, 191 stems, 17 plots, baseline 0.61. HARV 2025 (2025-08-31): 11 species, 928 stems, 20 plots, baseline 0.31. HARV 2022 (2022-08-12): 7 species, 229 stems, 5 plots. These counts are not accuracies. I did not run the other sites.

@@ -5,8 +5,11 @@ The rule is the rule of notebook v5: a species counts if it has at least 5 stems
 in at least 2 plots. The script does NOT measure the classification accuracy.
 
 For each image of HSI_REFL/002 in Earth Engine (site and year):
-  1. Find the flight month (NEON Data API, DP3.30006.002). The exact flight date is
-     not known, so the script uses the 15th of the flight month (error: about 15 days).
+  1. Find the flight month (NEON Data API, DP3.30006.002). Then find the flight date:
+     the file names of the flightline product DP1.30006.001 contain the date
+     (for example NEON_D11_CLBJ_DP1_L017-2_20220506_directional_reflectance.h5).
+     A site is often flown on several days. The script uses the median date. If the
+     file names give no date, it uses the 15th of the month (error: about 15 days).
   2. Download the VST data (DP1.10098.001) of the site for the window of the flight
      (MAX_DAYS_FROM_FLIGHT days before and after).
   3. For each individual, keep the apparent individual record that is closest to the flight.
@@ -17,6 +20,8 @@ For each image of HSI_REFL/002 in Earth Engine (site and year):
   5. Apply the species rule.
 
 Limits (read before you use the result):
+  - The flight dates come from file names. The column "flight_days" gives the spread (in
+    days) between the first and the last date of the flight in that month.
   - The position of a stem is NOT checked against the NEON location API. Only the
     presence of pointID, stemDistance, and stemAzimuth is tested.
   - The filters keep short and shaded stems that the sensor may not see (see the median
@@ -102,6 +107,28 @@ def flight_months(site, headers):
         if s["siteCode"] == site:
             return s["availableMonths"]
     return []
+
+
+def flight_date(site, month, headers):
+    """Return (Timestamp, spread in days, source) for the flight of `site` in `month` ('YYYY-MM').
+
+    Uses the dates in the file names of DP1.30006.001. Falls back to the 15th of the month.
+    """
+    fallback = (pd.Timestamp(month + "-15"), None, "15th of month")
+    try:
+        r = requests.get(f"{API}/data/DP1.30006.001/{site}/{month}", headers=headers, timeout=120)
+        if r.status_code != 200:
+            return fallback
+        names = [f["name"] for f in r.json()["data"]["files"]]
+    except Exception:
+        return fallback
+    ymd = month.replace("-", "")
+    dates = sorted({pd.Timestamp(d) for n in names for d in re.findall(r"(?<!\d)(\d{8})(?!\d)", n)
+                    if d.startswith(ymd)})
+    if not dates:
+        return fallback
+    median = dates[len(dates) // 2]
+    return median, (dates[-1] - dates[0]).days, "file names"
 
 
 def load_vst(site, start, end):
@@ -200,11 +227,12 @@ def main():
     rows, species_rows, notes = [], [], []
     for site, grp in images.groupby("site"):
         months = flight_months(site, headers)
-        flights = {}
+        flights, flight_info = {}, {}
         for y in grp["year"]:
             ym = sorted(m for m in months if m.startswith(str(y)))
             if ym:
-                flights[y] = pd.Timestamp(ym[0] + "-15")
+                flights[y], spread, source = flight_date(site, ym[0], headers)
+                flight_info[y] = (spread, source, len(ym))
         if not flights:
             notes.append(f"{site}: no flight month in the NEON API for the years of the images")
             continue
@@ -225,7 +253,9 @@ def main():
             )
             summary, sp = summarize(stems)
             image = grp.loc[grp["year"] == y, "image"].iloc[0]
-            rows.append({"site": site, "year": y, "image": image, "flight_month": flight.strftime("%Y-%m"),
+            rows.append({"site": site, "year": y, "image": image, "flight_date": flight.strftime("%Y-%m-%d"),
+                         "flight_days": flight_info[y][0], "date_source": flight_info[y][1],
+                         "months_with_data": flight_info[y][2],
                          "individuals_in_window": n_window, "unmapped": round(unmapped, 3) if n_window else None,
                          "pass_filters": len(stems), **summary})
             for taxon, r in sp.iterrows():
@@ -245,7 +275,7 @@ def main():
     res.to_csv(OUT / "vst_site_survey.csv", index=False)
     pd.DataFrame(species_rows).to_csv(OUT / "vst_site_survey_species.csv", index=False)
 
-    show = res[["site", "year", "flight_month", "individuals_in_window", "unmapped", "pass_filters", "n_species",
+    show = res[["site", "year", "flight_date", "flight_days", "months_with_data", "individuals_in_window", "unmapped", "pass_filters", "n_species",
                 "stems", "plots", "top", "baseline", "rare_stems", "min_species_stems", "median_height"]]
     print("\n=== Site-years, sorted by the number of stems that are not of the most common species ===")
     print("(n_species, stems, plots: after the species rule; baseline: share of the top species;")
