@@ -5,6 +5,10 @@ The rule is the rule of notebook v5: a species counts if it has at least 5 stems
 in at least 2 plots. The script does NOT measure the classification accuracy.
 
 For each image of HSI_REFL/002 in Earth Engine (site and year):
+  0. Flight dates from the CSV file FLIGHT_CSV (data/aop_flight_dates.csv: first and last
+     day of each survey, from the user). The script uses the middle date of the survey.
+     The script uses steps 1 and 2 below only for site-years that are not in the CSV, and to
+     compare the dates (the column "csv_vs_files_days").
   1. Find the flight month (NEON Data API, DP3.30006.002). Then find the flight date:
      the file names of the flightline product DP1.30006.001 contain the date
      (for example NEON_D11_CLBJ_DP1_L017-2_20220506_directional_reflectance.h5).
@@ -55,6 +59,7 @@ pd.set_option("display.max_rows", 300)
 # ---- Settings ----------------------------------------------------------------
 EE_PROJECT = "neon-sandbox-dataflow-ee"   # change to your own Cloud project
 HSI_COLLECTION = "projects/neon-prod-earthengine/assets/HSI_REFL/002"
+FLIGHT_CSV = Path(__file__).resolve().parent.parent / "data" / "aop_flight_dates.csv"
 MAX_DAYS_FROM_FLIGHT = 200
 MIN_STEMS = 5
 MIN_PLOTS = 2
@@ -97,6 +102,35 @@ def list_images():
         if m:
             rows.append({"site": m.group(2), "year": int(m.group(1)), "image": name})
     return pd.DataFrame(rows).sort_values(["site", "year"]).reset_index(drop=True)
+
+
+def load_flight_csv():
+    """Read the CSV of survey dates. Return {(site, year): (middle date, width in days, label)}.
+
+    The column domain_site has the form "D11 CLBJ". Two rows combine sites ("D05 STEI-CHEQ"
+    and "D05 STEI-TREE"). The row STEI-CHEQ gives the dates of STEI and CHEQ, and the row
+    STEI-TREE gives the dates of STEI and TREE. STEI is in both rows, so the script uses
+    the union of the two surveys for STEI. Empty dates mean that the site was not flown.
+    """
+    if not FLIGHT_CSV.exists():
+        print(f"Flight date CSV not found: {FLIGHT_CSV}. The script uses the NEON API dates only.")
+        return {}
+    df = pd.read_csv(FLIGHT_CSV)
+    df = df.dropna(subset=["survey_start", "survey_end"])
+    spans = {}
+    for _, r in df.iterrows():
+        code = str(r["domain_site"]).split(" ", 1)[1]
+        start, end = pd.Timestamp(r["survey_start"]), pd.Timestamp(r["survey_end"])
+        for site in code.split("-"):
+            key = (site, int(r["survey_year"]))
+            old = spans.get(key)
+            spans[key] = (min(old[0], start), max(old[1], end), old[2] + 1) if old else (start, end, 1)
+    out = {}
+    for key, (start, end, n_rows) in spans.items():
+        mid = start + (end - start) // 2
+        label = "csv" if n_rows == 1 else f"csv (union of {n_rows} surveys)"
+        out[key] = (mid, (end - start).days + 1, label)
+    return out
 
 
 def flight_months(site, headers):
@@ -224,15 +258,26 @@ def main():
         images = images[images["site"].isin(args.sites)]
     print(f"Images: {len(images)} in {images['site'].nunique()} sites")
 
+    csv_dates = load_flight_csv()
     rows, species_rows, notes = [], [], []
     for site, grp in images.groupby("site"):
         months = flight_months(site, headers)
         flights, flight_info = {}, {}
         for y in grp["year"]:
             ym = sorted(m for m in months if m.startswith(str(y)))
-            if ym:
-                flights[y], spread, source = flight_date(site, ym[0], headers)
-                flight_info[y] = (spread, source, len(ym))
+            api_date, spread, api_source = (flight_date(site, ym[0], headers) if ym else (None, None, None))
+            if (site, y) in csv_dates:
+                flights[y], width, source = csv_dates[(site, y)]
+                diff = abs((flights[y] - api_date).days) if api_date is not None and api_source == "file names" else None
+                flight_info[y] = (width, source, len(ym), diff)
+                if diff is not None and diff > 5:
+                    notes.append(f"{site} {y}: CSV date {flights[y].date()} differs by {diff} days from the file-name date {api_date.date()}")
+            elif api_date is not None:
+                flights[y] = api_date
+                flight_info[y] = (spread, api_source, len(ym), None)
+                notes.append(f"{site} {y}: not in the CSV; date from {api_source}")
+            else:
+                notes.append(f"{site} {y}: no flight date in the CSV or the NEON API")
         if not flights:
             notes.append(f"{site}: no flight month in the NEON API for the years of the images")
             continue
@@ -255,7 +300,7 @@ def main():
             image = grp.loc[grp["year"] == y, "image"].iloc[0]
             rows.append({"site": site, "year": y, "image": image, "flight_date": flight.strftime("%Y-%m-%d"),
                          "flight_days": flight_info[y][0], "date_source": flight_info[y][1],
-                         "months_with_data": flight_info[y][2],
+                         "months_with_data": flight_info[y][2], "csv_vs_files_days": flight_info[y][3],
                          "individuals_in_window": n_window, "unmapped": round(unmapped, 3) if n_window else None,
                          "pass_filters": len(stems), **summary})
             for taxon, r in sp.iterrows():
@@ -275,7 +320,7 @@ def main():
     res.to_csv(OUT / "vst_site_survey.csv", index=False)
     pd.DataFrame(species_rows).to_csv(OUT / "vst_site_survey_species.csv", index=False)
 
-    show = res[["site", "year", "flight_date", "flight_days", "months_with_data", "individuals_in_window", "unmapped", "pass_filters", "n_species",
+    show = res[["site", "year", "flight_date", "flight_days", "date_source", "csv_vs_files_days", "months_with_data", "individuals_in_window", "unmapped", "pass_filters", "n_species",
                 "stems", "plots", "top", "baseline", "rare_stems", "min_species_stems", "median_height"]]
     print("\n=== Site-years, sorted by the number of stems that are not of the most common species ===")
     print("(n_species, stems, plots: after the species rule; baseline: share of the top species;")
