@@ -204,7 +204,7 @@ Few site-years have many stems for every species. Filter: at least 4 species, at
 
 ### Decision: WREF 2022 (2026-11-30)
 
-The user rejected RMNP 2025: only 25% of the flight area was collected with less than 10% cloud cover. WREF 2022 has 100% of the area under less than 10% cloud cover. The image band `Weather_Quality_Indicator` agrees: the value is 1 (less than 10% cloud cover) for all pixels of the WREF TOS boundary. The cloud cover is not part of the survey script. The survey could read this band for every site-year (not done).
+The user rejected RMNP 2025: only 25% of the flight area was collected with less than 10% cloud cover. WREF 2022 has 100% of the area under less than 10% cloud cover. The image band `Weather_Quality_Indicator` agrees: the value is 1 (less than 10% cloud cover) for all pixels of the WREF TOS boundary. The cloud cover is not part of the survey script. The survey could read this band for every site-year. The user decided that this is not necessary, because the user checks cloud cover in the GEE data viewer app.
 
 Facts of WREF 2022 (cached VST data and Earth Engine, checked 2026-11-30):
 - The image `2022_WREF_5` has 442 bands. The band `Acquisition_Date` gives 20220712 to 20220714 over the TOS boundary (mode 20220712). The band `Acquisition_Date` of `2022_CLBJ_6` gives 20220506, which is the date of the user. This band is a source of the flight date for every image.
