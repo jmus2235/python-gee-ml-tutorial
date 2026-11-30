@@ -253,3 +253,21 @@ The first command runs all sites (about 50 downloads; I did not measure the run 
 **Inputs, prerequisites, and how to run.** Same as v3 (section 6.3), including the `NEON_TOKEN` environment variable. The location queries run for every plot-point combination of the site and take several minutes. The cross-validation trains one random forest for each plot (18 classifiers). I did not measure the run time or the Earth Engine compute use. The notebook stores no outputs. Clear the outputs before you commit.
 
 **Smoke test (2026-11-30).** I ran the code cells from the setup to the predictor extraction in one Python session, with the location API cell skipped and with fake stem coordinates inside the TOS boundary. All cells ran without error. The VST selection gave 514 stems in 18 plots before the species rule, and 504 stems after it (ABAM 115, PSMEM 162, TABR2 16, THPL 22, TSHE 189). The survey script gave 506 stems (PSMEM 164). The 2 stems of difference probably come from the shorter download window (the latest mapping record can have another taxon). I did not check this. One fold ran with the new columns (`canopyPosition`, `height`, `CHM`). The candidate cell gave 60 candidates for SHADE, 26 for GRSS, and 0 for WATR. I did not run the location API cell, the cross-validation, or the maps with real stem positions.
+
+### 6.9 `scripts/clbj_rf_classification_tutorial.ipynb`
+
+**Purpose.** The clean tutorial notebook for CLBJ. It is v5 without the tests. It has the same data and the same final settings as v5, so the result should be the same as the v5 run of 2026-11-30: tree accuracy 52.4% (78 of 149 stems), baseline "all QUST" 53.0%, overall accuracy 59.0%, kappa 0.3945. **I did not run the full notebook. The numbers in its Discussion are from the v5 run. Confirm them after the first run of this notebook.**
+
+**What it has.**
+- Setup, boundaries, CHM, and reflectance (2022, 381 bands + CHM).
+- VST download from 2021-11 to 2022-12. For each individual, the record that is closest to the flight (`FLIGHT_DATE = '2022-05-06'`, at most `MAX_DAYS_FROM_FLIGHT = 200` days). The Phase 3 filters and the species rule (at least 5 stems in at least 2 plots).
+- Stem positions with the geoNEON formula.
+- Step 3: 30 non-tree points (GRSS, WATR, SHADE) selected by hand from the image.
+- Leave-one-plot-out cross-validation (10 folds). Predictors: the mean in a window of `BUFFER_M = 2` m, every `BAND_STRIDE = 10`th reflectance band and the CHM (40 predictors).
+- The classified map, the out-of-bag error, the confusion matrix, the producer's and user's accuracy, and the comparison with the baseline.
+
+**What it does not have** (compared with v5): oversampling, band importance and other band selection modes, the comparison of runs, the resubstitution accuracy, and the cell with the bands of each fold. Window size, oversampling, and band selection were tested in v4 and v5. None of them beat the baseline.
+
+**Inputs, prerequisites, and how to run.** Same as v3 (section 6.3), including the `NEON_TOKEN` environment variable. The location queries take several minutes. The cross-validation trains 10 classifiers. I did not measure the run time or the Earth Engine compute use. The notebook stores no outputs. Clear the outputs before you commit.
+
+**Smoke test (2026-11-30).** I ran the code cells from the setup to the predictor extraction in one Python session. I skipped the location API cell and used fake stem coordinates inside the TOS boundary. All cells ran without error. The counts match v5: 149 tree stems in 10 plots, 179 reference points, 178 samples after one shade point was dropped (no valid pixel in the window). One fold ran with the 40 predictor bands. I did not run the cross-validation, the maps, or the cells after the cross-validation.

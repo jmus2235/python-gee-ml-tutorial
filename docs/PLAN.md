@@ -232,3 +232,11 @@ Notebook: `scripts/wref_rf_classification_v1.ipynb` (see `docs/RUN_CODE.md`, sec
 - Plots 001 to 014 (294 stems) have 33.0% (`BUFFER_M = 2`) and 37.1% (`BUFFER_M = 5`). Plots 073 to 077 (210 stems) have 49.5% and 38.6%. TSHE is 29.6% and 48.6% of the stems of these two groups. With `BUFFER_M = 2`, the plot differences follow the species composition. With `BUFFER_M = 5`, the difference between the groups disappears. `WREF_002` (42 stems): 11.9% and 23.8%.
 - Ratio of VST height to CHM: the groups depend on the window, because the CHM is a window mean. With `BUFFER_M = 5`, only 178 stems (35%) have a ratio from 0.8 to 1.2 (239, 47%, with `BUFFER_M = 2`). The accuracy rises with the ratio (33.0%, 37.0%, 38.2%, 42.9%). The two tables are not comparable.
 - Not done: a random split of the stems (`CV_MODE`), `MIN_HEIGHT_CHM_RATIO`, all bands, runs with non-tree classes. The results of each run are in `output/runs/` (not tracked by git).
+
+### Decision: clean tutorial notebook (2026-11-30)
+
+The user decided that the project notebooks have too many tests for a tutorial. The tutorial keeps the non-tree classes, because creating reference points by hand is a typical step when no field data exist. The tests (window size, oversampling, band selection, visibility tables, `CV_MODE`) stay in the project documents and in the older notebooks.
+
+- `scripts/clbj_rf_classification_tutorial.ipynb`: CLBJ, v5 data and final settings, no tests (see `docs/RUN_CODE.md`, section 6.9).
+- The WREF notebook (`scripts/wref_rf_classification_v1.ipynb`) stays as a project record. The WREF non-tree points were not selected. The WREF tree-only results are above.
+- Open decision: which site is the main site of the tutorial (CLBJ, which is ready, or WREF, which needs at least 18 non-tree points for each class). The clean notebook exists for CLBJ only.
