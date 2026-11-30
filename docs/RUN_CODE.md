@@ -205,3 +205,29 @@ conda run -n neon-gee-rf python scripts/vst_bout_check.py [FLIGHT_DATE]
 `FLIGHT_DATE` is optional (format `YYYY-MM-DD`). The default is `2022-05-06`. The first run downloads the data (about 1 minute). Later runs read the cache.
 
 **Outputs.** Printed tables. CSV files in `data/vst_clbj/` (git does not track them): the three tables that the script uses, and `closest_record_per_individual.csv`. To download again, delete the folder `data/vst_clbj/`.
+
+### 6.7 `scripts/vst_site_survey.py`
+
+**Purpose.** Phase 5, site selection. It counts the usable VST stems for each species, site, and AOP year, with the rules of notebook v5 (record closest to the flight, at most 200 days away; same filters; species rule of at least 5 stems in at least 2 plots). It shows which sites can support the leave-one-plot-out design. It does **not** measure the classification accuracy.
+
+**Inputs.** The list of images in `HSI_REFL/002` (Earth Engine), the flight months (NEON Data API, DP3.30006.002), and the VST data (DP1.10098.001) of each site. The `NEON_TOKEN` environment variable (read, never printed). Set `EE_PROJECT` at the top of the script to your own Cloud project.
+
+**How to run.**
+
+```
+conda run -n neon-gee-rf python scripts/vst_site_survey.py
+conda run -n neon-gee-rf python scripts/vst_site_survey.py --sites CLBJ HARV
+```
+
+The first command runs all sites (about 50 downloads; I did not measure the run time or the download size). The second command runs the listed sites only. The script saves each download in `data/vst_survey/`, so a second run does not download again.
+
+**Outputs.** A printed table and two CSV files in `output/` (git does not track them): `vst_site_survey.csv` (one row for each site and year) and `vst_site_survey_species.csv` (one row for each site, year, and species).
+
+**Limits.**
+- The exact flight date is not known. The script uses the 15th of the flight month (error of about 15 days).
+- Stem positions are not checked against the NEON location API.
+- The filters keep short and shaded stems that the sensor may not see. Read the column `median_height`.
+- The 2025 VST data are PROVISIONAL.
+- Read the column `unmapped`. A high value means that many individuals in the window have no mapping record, so the stem counts are too low.
+
+**Smoke test (2026-11-30, sites CLBJ and HARV).** CLBJ 2022 gave 5 species, 149 stems, 10 plots, and a baseline of 0.53. This is the same as notebook v5. Other rows: CLBJ 2025: 7 species, 191 stems, 17 plots, baseline 0.61. HARV 2025: 11 species, 928 stems, 20 plots, baseline 0.31. HARV 2022: 7 species, 229 stems, 5 plots. These counts are not accuracies. I did not run the other sites.
