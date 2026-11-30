@@ -215,3 +215,20 @@ Facts of WREF 2022 (cached VST data and Earth Engine, checked 2026-11-30):
 - The user needs more shaded spectra (more SHADE points) for the training and test sets. With 18 plots, each class needs at least 18 points (one for each fold), and 36 points is better.
 
 Notebook: `scripts/wref_rf_classification_v1.ipynb` (see `docs/RUN_CODE.md`, section 6.8). Not run yet.
+
+### WREF 2022 results, tree only (2026-11-30)
+
+18 folds (one for each plot), 504 stems (ABAM 115, PSMEM 162, TABR2 16, THPL 22, TSHE 189), 40 bands (every 10th band + CHM), no oversampling. Baseline "all TSHE" 37.5% (189 stems).
+
+| Run | Tree accuracy | Difference to baseline | Kappa | ABAM | PSMEM | TSHE | TABR2, THPL |
+|---|---|---|---|---|---|---|---|
+| `BUFFER_M = 2` | 39.9% (201) | +2.4 points (12 stems) | 0.118 | 33.0% | 40.1% | 51.9% | 0% |
+| `BUFFER_M = 5` | 37.7% (190) | +0.2 points (1 stem) | 0.086 | 42.6% | 37.7% | 42.3% | 0% |
+
+(Columns ABAM to TSHE: producer's accuracy.)
+
+- Neither window beats the baseline in a way that is outside the noise. The larger window is not better (11 stems fewer than `BUFFER_M = 2`). Position error and crown size are therefore not the only limit. This is not proven.
+- `BUFFER_M = 2`: full sun 61.9% (42 stems, 34 of them PSMEM), partially shaded 38.3% (274), mostly shaded 37.2% (188). `BUFFER_M = 5`: 52.4%, 38.3%, 33.5%. Shaded stems are labeled TSHE most. PSMEM is the label of 26% to 31% of the shaded stems only (`BUFFER_M = 2`).
+- Plots 001 to 014 (294 stems) have 33.0% (`BUFFER_M = 2`) and 37.1% (`BUFFER_M = 5`). Plots 073 to 077 (210 stems) have 49.5% and 38.6%. TSHE is 29.6% and 48.6% of the stems of these two groups. With `BUFFER_M = 2`, the plot differences follow the species composition. With `BUFFER_M = 5`, the difference between the groups disappears. `WREF_002` (42 stems): 11.9% and 23.8%.
+- Ratio of VST height to CHM: the groups depend on the window, because the CHM is a window mean. With `BUFFER_M = 5`, only 178 stems (35%) have a ratio from 0.8 to 1.2 (239, 47%, with `BUFFER_M = 2`). The accuracy rises with the ratio (33.0%, 37.0%, 38.2%, 42.9%). The two tables are not comparable.
+- Not done: a random split of the stems (`CV_MODE`), `MIN_HEIGHT_CHM_RATIO`, all bands, runs with non-tree classes. The results of each run are in `output/runs/` (not tracked by git).
