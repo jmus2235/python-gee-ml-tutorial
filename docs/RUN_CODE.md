@@ -256,7 +256,7 @@ The first command runs all sites (about 50 downloads; I did not measure the run 
 
 ### 6.9 `scripts/clbj_rf_classification_tutorial.ipynb`
 
-**Purpose.** The clean tutorial notebook for CLBJ. It is v5 without the tests. It has the same data and the same final settings as v5, so the result should be the same as the v5 run of 2026-11-30: tree accuracy 52.4% (78 of 149 stems), baseline "all QUST" 53.0%, overall accuracy 59.0%, kappa 0.3945. **I did not run the full notebook. The numbers in its Discussion are from the v5 run. Confirm them after the first run of this notebook.**
+**Purpose.** The clean tutorial notebook for CLBJ. It is v5 without the tests. It has the same data and the same final settings as v5, so the result should be the same as the v5 run of 2026-11-30: tree accuracy 52.4% (78 of 149 stems), baseline "all QUST" 53.0%, overall accuracy 59.0%, kappa 0.3945. **Confirmed by the user's run of 2026-11-30:** the accuracy of each fold, the pooled confusion matrix, the overall accuracy (0.5899), kappa (0.3945), and the tree accuracy against the baseline (52.35%, 78 of 149 stems, against 53.02%) are identical to the v5 run. The numbers in the Discussion are correct. I did not see the out-of-bag error, the accuracy of each class, or the maps of this run.
 
 **What it has.**
 - Setup, boundaries, CHM, and reflectance (2022, 381 bands + CHM).
