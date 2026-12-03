@@ -6,7 +6,13 @@ The tutorial is a Python port of an existing random forest classification writte
 
 ## Status
 
-Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 data). Phase 3 complete (leave-one-plot-out cross-validation). Phase 4 complete (step-wise tests in notebook v4). Phase 5 complete (notebook v5: more stems from the VST bouts of 2021 and 2022). The result is negative: no tested change raised the tree accuracy above the baseline. With 149 stems, the classifier recognizes JUVI in part, but not QUMA3, ULCR, or SILA20. The number of stems is not the only limit. A survey of the VST data of all sites chose WREF 2022 as the next site (tall conifers, whole flight area under less than 10% cloud cover). The notebook `scripts/wref_rf_classification_v1.ipynb` exists. It was run for the tree classes only: tree accuracy 39.9% (201 of 504 stems), baseline 37.5% (all TSHE), so it is also near the baseline. The clean tutorial notebook without the tests is `scripts/clbj_rf_classification_tutorial.ipynb` (not yet run in full).
+Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 data). Phase 3 complete (leave-one-plot-out cross-validation). Phase 4 complete (step-wise tests in notebook v4). Phase 5 complete (notebook v5: more stems from the VST bouts of 2021 and 2022). The result is negative: no tested change raised the tree accuracy above the baseline. With 149 stems, the classifier recognizes JUVI in part, but not QUMA3, ULCR, or SILA20. The number of stems is not the only limit. A survey of the VST data of all sites chose WREF 2022 as the next site (tall conifers, whole flight area under less than 10% cloud cover). The notebook `scripts/archive/wref_rf_classification_v1.ipynb` exists. It was run for the tree classes only: tree accuracy 39.9% (201 of 504 stems), baseline 37.5% (all TSHE), so it is also near the baseline. The clean tutorial notebook without the tests is `scripts/clbj_rf_classification_tutorial.ipynb`. The user ran it, and the numbers are identical to v5. The older notebooks (Phase 1 to Phase 5 and WREF) are in `scripts/archive/`.
+
+## Start here
+
+Open [scripts/clbj_rf_classification_tutorial.ipynb](scripts/clbj_rf_classification_tutorial.ipynb). It is the tutorial notebook (CLBJ 2022, v5 data and settings, without the tests). Section 6.9 of [docs/RUN_CODE.md](docs/RUN_CODE.md) tells how to run it.
+
+The notebooks in [scripts/archive/](scripts/archive/) are the project record of the phases below. They are not part of the tutorial.
 
 ## Headline results
 
@@ -15,7 +21,7 @@ Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 
 - Overall accuracy: 83.1%
 - Kappa coefficient: 0.764
 - Test sample: 65 points (inside airshed)
-- Notebook: `scripts/clbj_rf_classification.ipynb`
+- Notebook: `scripts/archive/clbj_rf_classification.ipynb`
 
 **Phase 2: VST-based workflow** (CLBJ 2022, 6 classes, field-data-derived training points)
 
@@ -23,7 +29,7 @@ Phase 1 complete (parity port). Phase 2 complete (VST-based training data, 2022 
 - Test accuracy: 87.5% (random split of stems)
 - Kappa coefficient: 0.846
 - Reference points: 46 (16 trees from VST + 30 non-tree manual selection). Training: 37 points. Test: 8 points.
-- Notebook: `scripts/clbj_rf_classification_v2.ipynb`
+- Notebook: `scripts/archive/clbj_rf_classification_v2.ipynb`
 
 All 16 tree points of Phase 2 are in one plot (`CLBJ_043`). The test accuracy therefore compares stems of one plot with other stems of the same plot. It does not measure how well the classifier works at new locations.
 
@@ -36,7 +42,7 @@ All 16 tree points of Phase 2 are in one plot (`CLBJ_043`). The test accuracy th
 - Tree accuracy for each held-out plot: 14.3% to 85.7% (`CLBJ_004`: 1 of 7 stems; `CLBJ_003`: 12 of 14 stems).
 - Non-tree accuracy: 96.6% (28 of 29 points). The non-tree points are not separated by plot, so this value is probably too high.
 - OOB accuracy: 72.8%, higher than the cross-validated accuracy, because the OOB estimate ignores the plots.
-- Notebook: `scripts/clbj_rf_classification_v3.ipynb`
+- Notebook: `scripts/archive/clbj_rf_classification_v3.ipynb`
 
 The overall accuracy looks acceptable only because the three non-tree classes are easy to separate.
 
@@ -80,7 +86,8 @@ CLBJ plots are not measured every year (about 5 plots every year, the others in 
 | Folder | Content |
 |---|---|
 | `docs/` | Documents and daily handoffs (`docs/handoffs/`) |
-| `scripts/` | Python, R, and JavaScript scripts |
+| `scripts/` | The tutorial notebook, the helper scripts, and the JavaScript reference script |
+| `scripts/archive/` | Older notebooks (Phase 1 to Phase 5), kept as the project record, and the WREF notebook (optional second example) |
 | `data/` | Input data |
 | `output/` | Output results |
 

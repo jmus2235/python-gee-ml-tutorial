@@ -5,7 +5,7 @@ record close to the 2022 AOP flight?
 
 Inputs : NEON Data API, DP1.10098.001 (Vegetation structure), site CLBJ, all years.
          Environment variable NEON_TOKEN (read, never printed).
-Outputs: printed tables, and CSV files in data/vst_clbj/ (not tracked by git).
+Outputs: printed tables, and CSV files in data/vst_clbj/ (file names start with CLBJ_; not tracked by git).
 Run    : conda run -n neon-gee-rf python scripts/vst_bout_check.py
 """
 import os
@@ -23,13 +23,35 @@ SITE = "CLBJ"
 DPID = "DP1.10098.001"
 OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "vst_clbj"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
+TABLE_NAMES = ["vst_apparentindividual", "vst_mappingandtagging", "vst_perplotperyear"]
+
+
+def write_readme():
+    """Write a short README.txt in the output folder, so that the site is clear."""
+    text = (
+        f"Site: {SITE}\n"
+        f"NEON data product: {DPID} (Vegetation structure), all years\n"
+        "Source: neonutilities.load_by_product (provisional data included)\n"
+        "Made by: scripts/vst_bout_check.py. Git does not track this folder.\n\n"
+        f"{SITE}_vst_apparentindividual.csv, {SITE}_vst_mappingandtagging.csv, {SITE}_vst_perplotperyear.csv:\n"
+        "  raw NEON tables.\n"
+        f"{SITE}_closest_record_per_individual.csv: for each individual, the measurement that is closest\n"
+        "  to the flight date, with the filter flags (live, has_pos, canopy_ok, height_ok, pass_filters).\n"
+    )
+    (OUT_DIR / "README.txt").write_text(text, encoding="utf-8")
 
 
 def load_tables():
     """Load the VST tables from the CSV cache, or download them."""
-    names = ["vst_apparentindividual", "vst_mappingandtagging", "vst_perplotperyear"]
-    if all((OUT_DIR / f"{n}.csv").exists() for n in names):
-        return {n: pd.read_csv(OUT_DIR / f"{n}.csv", low_memory=False) for n in names}
+    names = TABLE_NAMES
+    # Older runs used file names without the site code. Rename them.
+    for n in names + ["closest_record_per_individual"]:
+        old, new = OUT_DIR / f"{n}.csv", OUT_DIR / f"{SITE}_{n}.csv"
+        if old.exists() and not new.exists():
+            old.rename(new)
+    write_readme()
+    if all((OUT_DIR / f"{SITE}_{n}.csv").exists() for n in names):
+        return {n: pd.read_csv(OUT_DIR / f"{SITE}_{n}.csv", low_memory=False) for n in names}
 
     import neonutilities as nu
 
@@ -47,7 +69,7 @@ def load_tables():
     tables = {}
     for n in names:
         tables[n] = data[n]
-        data[n].to_csv(OUT_DIR / f"{n}.csv", index=False)
+        data[n].to_csv(OUT_DIR / f"{SITE}_{n}.csv", index=False)
     return tables
 
 
@@ -131,7 +153,7 @@ closest["canopy_ok"] = closest["canopyPosition"].isin(["Full sun", "Partially sh
 closest["height_ok"] = closest["height"] >= 1
 closest["pass_filters"] = closest["live"] & closest["has_pos"] & closest["canopy_ok"] & closest["height_ok"]
 
-closest.to_csv(OUT_DIR / "closest_record_per_individual.csv", index=False)
+closest.to_csv(OUT_DIR / f"{SITE}_closest_record_per_individual.csv", index=False)
 
 # ---- 6. Usable stems per species, by data window ----------------------------
 rare = ["QUST", "JUVI", "QUMA3", "ULCR"]

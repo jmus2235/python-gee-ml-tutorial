@@ -69,7 +69,7 @@ Phase 2 decisions (2026-11-23):
 5. **Non-tree classes (GRSS, WATR, SHADE):** Threshold-based generation from NDVI, brightness, and CHM. GRSS: `CHM < 1.5` AND `NDVI > 0.3`. WATR: `NDVI < 0.0` AND `brightness < 0.05`. SHADE: `brightness < 0.02` AND `CHM > 3`. Sample ~10–15 points per class with `stratifiedSample`.
 6. **Environment:** `neonutilities` added to `environment.yml` (pip install). Brings `pyproj`, `requests`, `duckdb`, `pyarrow`, `h5py`.
 7. **NEON_TOKEN:** Read from environment variable `NEON_TOKEN` (`os.environ.get('NEON_TOKEN')`), passed to `neonutilities`. Never printed or written to notebook output. NEON requires tokens for all downloads.
-8. **New notebook:** `scripts/clbj_rf_classification_v2.ipynb` (64 cells). Phase 1 notebook remains as verified parity reference.
+8. **New notebook:** `scripts/archive/clbj_rf_classification_v2.ipynb` (64 cells). Phase 1 notebook remains as verified parity reference.
 9. **OOB error:** Phase 2 reports out-of-bag error from `classifier.explain()` (fixes Phase 1 problem #6).
 
 ## Phase 3 (notebook v3): decisions and results (2026-11-25)
@@ -214,7 +214,7 @@ Facts of WREF 2022 (cached VST data and Earth Engine, checked 2026-11-30):
 - Hypothesis (not tested): the sensor sees the top of the canopy, so the spectrum at a shaded TSHE or ABAM stem can be the spectrum of a PSMEM crown. The classifier then labels shaded stems with the overstory species. The new notebook reports the accuracy by canopy position and by height divided by the CHM.
 - The user needs more shaded spectra (more SHADE points) for the training and test sets. With 18 plots, each class needs at least 18 points (one for each fold), and 36 points is better.
 
-Notebook: `scripts/wref_rf_classification_v1.ipynb` (see `docs/RUN_CODE.md`, section 6.8). Not run yet.
+Notebook: `scripts/archive/wref_rf_classification_v1.ipynb` (see `docs/RUN_CODE.md`, section 6.8). Not run yet.
 
 ### WREF 2022 results, tree only (2026-11-30)
 
@@ -238,5 +238,5 @@ Notebook: `scripts/wref_rf_classification_v1.ipynb` (see `docs/RUN_CODE.md`, sec
 The user decided that the project notebooks have too many tests for a tutorial. The tutorial keeps the non-tree classes, because creating reference points by hand is a typical step when no field data exist. The tests (window size, oversampling, band selection, visibility tables, `CV_MODE`) stay in the project documents and in the older notebooks.
 
 - `scripts/clbj_rf_classification_tutorial.ipynb`: CLBJ, v5 data and final settings, no tests (see `docs/RUN_CODE.md`, section 6.9).
-- The WREF notebook (`scripts/wref_rf_classification_v1.ipynb`) stays as a project record. The WREF non-tree points were not selected. The WREF tree-only results are above.
+- The WREF notebook (`scripts/archive/wref_rf_classification_v1.ipynb`) is an optional second example (decision of the user, 2026-12-03). It is in `scripts/archive/`. The WREF non-tree points were not selected. The WREF tree-only results are above.
 - Open decision: which site is the main site of the tutorial (CLBJ, which is ready, or WREF, which needs at least 18 non-tree points for each class). The clean notebook exists for CLBJ only.

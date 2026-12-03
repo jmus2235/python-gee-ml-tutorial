@@ -39,7 +39,8 @@ Inputs : Earth Engine (list of HSI_REFL/002 images), NEON Data API, environment
          variable NEON_TOKEN (read, never printed).
 Outputs: printed table; output/vst_site_survey.csv (one row for each site and year);
          output/vst_site_survey_species.csv (one row for each site, year, and species);
-         cache in data/vst_survey/ (git does not track either folder).
+         cache in data/vst_survey/<SITE>_<first month>_<last month>/ with files <SITE>_<table>.csv and a
+         README.txt (git does not track either folder).
 Run    : conda run -n neon-gee-rf python scripts/vst_site_survey.py [--sites CLBJ HARV ...]
 """
 import argparse
@@ -165,14 +166,45 @@ def flight_date(site, month, headers):
     return median, (dates[-1] - dates[0]).days, "file names"
 
 
+VST_TABLES = ["vst_apparentindividual", "vst_mappingandtagging"]
+
+
+def write_cache_readme(d, site, start, end):
+    """Write a short README.txt in a cache folder, so that the site and the window are clear."""
+    text = (
+        f"Site: {site}\n"
+        f"NEON data product: DP1.10098.001 (Vegetation structure)\n"
+        f"Download window: {start} to {end}\n"
+        "Source: neonutilities.load_by_product (basic package, provisional data included)\n"
+        "Made by: scripts/vst_site_survey.py. Git does not track this folder.\n\n"
+        f"{site}_vst_apparentindividual.csv: one row for each measurement of an individual\n"
+        "  (plantStatus, canopyPosition, height, stem diameter). Raw NEON table.\n"
+        f"{site}_vst_mappingandtagging.csv: one row for each mapped individual\n"
+        "  (taxonID, plotID, pointID, stemDistance, stemAzimuth). Raw NEON table.\n"
+        "The tables are raw. They have no stem coordinates, no species rule, and no selection of\n"
+        "the record closest to the flight. The column siteID in each table also gives the site.\n"
+    )
+    (d / "README.txt").write_text(text, encoding="utf-8")
+
+
 def load_vst(site, start, end):
-    """Download (or read from the cache) the VST tables of one site for a month range."""
+    """Download (or read from the cache) the VST tables of one site for a month range.
+
+    The files in the cache folder start with the site code, for example
+    data/vst_survey/WREF_2021-12_2026-02/WREF_vst_apparentindividual.csv.
+    """
     import neonutilities as nu
 
     d = CACHE / f"{site}_{start}_{end}"
-    names = ["vst_apparentindividual", "vst_mappingandtagging"]
-    if all((d / f"{n}.csv").exists() for n in names):
-        return {n: pd.read_csv(d / f"{n}.csv", low_memory=False) for n in names}
+    # Older caches used file names without the site code. Rename them.
+    for n in VST_TABLES:
+        old, new = d / f"{n}.csv", d / f"{site}_{n}.csv"
+        if old.exists() and not new.exists():
+            old.rename(new)
+    if d.exists() and not (d / "README.txt").exists():
+        write_cache_readme(d, site, start, end)
+    if all((d / f"{site}_{n}.csv").exists() for n in VST_TABLES):
+        return {n: pd.read_csv(d / f"{site}_{n}.csv", low_memory=False) for n in VST_TABLES}
     data = nu.load_by_product(
         dpid="DP1.10098.001",
         site=site,
@@ -182,13 +214,14 @@ def load_vst(site, start, end):
         check_size=False,
         token=token(),
     )
-    if not data or any(n not in data for n in names):
+    if not data or any(n not in data for n in VST_TABLES):
         return None
     d.mkdir(parents=True, exist_ok=True)
     out = {}
-    for n in names:
-        data[n].to_csv(d / f"{n}.csv", index=False)
+    for n in VST_TABLES:
+        data[n].to_csv(d / f"{site}_{n}.csv", index=False)
         out[n] = data[n]
+    write_cache_readme(d, site, start, end)
     return out
 
 

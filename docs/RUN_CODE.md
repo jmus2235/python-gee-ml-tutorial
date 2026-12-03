@@ -63,6 +63,8 @@ The command must print `Earth Engine OK`.
 
 ## 6. Scripts
 
+The tutorial notebook is `scripts/clbj_rf_classification_tutorial.ipynb` (section 6.9). The notebooks of sections 6.1 to 6.5 and 6.8 are in `scripts/archive/`. They are the project record. The CLBJ notebooks do not read or write local files, so the move did not change them. The WREF notebook finds the repository folder (the folder with `environment.yml`), so it still saves to `output/runs/`.
+
 For each new script, add a section with:
 
 - Purpose.
@@ -70,7 +72,7 @@ For each new script, add a section with:
 - The command to run it.
 - Outputs (files in `output/` or GEE exports).
 
-### 6.1 `scripts/clbj_rf_classification.ipynb`
+### 6.1 `scripts/archive/clbj_rf_classification.ipynb`
 
 **Purpose.** Phase 1 (parity port) of the CLBJ random forest classification. The notebook is a Python port of the GEE Code Editor script `scripts/CLBJ_Random_Forest_modified_4.js`. It classifies 7 woody plant species and 3 land cover classes (grassland, water, shade) at CLBJ in 2017. It uses a `smileRandomForest(100)` classifier on 381 reflectance bands plus the canopy height model (CHM), and an 80/20 per-class split of the reference points. The accuracy numbers must match the JavaScript console output.
 
@@ -85,13 +87,13 @@ For each new script, add a section with:
 **How to run.**
 
 1. Complete sections 2 and 3 above (conda environment and Earth Engine authentication).
-2. In VS Code, open `scripts/clbj_rf_classification.ipynb` and select the `neon-gee-rf` kernel.
+2. In VS Code, open `scripts/archive/clbj_rf_classification.ipynb` and select the `neon-gee-rf` kernel.
 3. In the setup cell, set `PROJECT_ID` to your own Google Cloud project ID.
 4. Run the cells in order (Run All). The sampling, training, and accuracy cells run on the Earth Engine servers. Their run time and EECU use are not measured yet.
 
 **Outputs.** The notebook writes no files. It prints the point counts for each class, the training accuracy, the test confusion matrix (as a pandas table with `taxonID` labels), the overall accuracy, the kappa coefficient, and the producer's and user's accuracy. It also shows three interactive `geemap` maps (input layers, reference points for each class, and the classified image with the reference points).
 
-### 6.2 `scripts/clbj_rf_classification_v2.ipynb`
+### 6.2 `scripts/archive/clbj_rf_classification_v2.ipynb`
 
 **Purpose.** Phase 2 of the CLBJ random forest classification. This notebook uses 2022 BRDF-corrected reflectance data (`HSI_REFL/002`) and builds training data from NEON vegetation structure (VST) field data (DP1.10098.001). It downloads VST data from April and May 2022, computes stem geographic coordinates using the geoNEON formula and NEON location API, filters to live trees with full sun exposure and height >= 3 m, generates non-tree classes (grassland, water, shade) using threshold-based methods on NDVI and CHM, trains a `smileRandomForest(100)` classifier on 381 reflectance bands plus CHM, and evaluates accuracy with out-of-bag error and an independent test set.
 
@@ -117,13 +119,13 @@ GEE asset IDs:
 
 **How to run.**
 
-1. In VS Code or JupyterLab, open `scripts/clbj_rf_classification_v2.ipynb` and select the `neon-gee-rf` kernel.
+1. In VS Code or JupyterLab, open `scripts/archive/clbj_rf_classification_v2.ipynb` and select the `neon-gee-rf` kernel.
 2. In the setup cell, set `PROJECT_ID` to your own Google Cloud project ID.
 3. Run the cells in order (Run All). The VST download takes 1-2 minutes. Querying the NEON location API for plot point coordinates takes a few minutes due to API rate limits (one request per plot-point combination). Sampling, training, and classification run on the Earth Engine servers.
 
 **Outputs.** The notebook writes no files. It prints the VST record counts, species counts, threshold mask point counts, class lookup table, total training point counts, out-of-bag error and accuracy, training resubstitution accuracy (for comparison with Phase 1), test set overall accuracy and kappa, confusion matrix, and per-class producer's and user's accuracy. It shows four interactive `geemap` maps: input data layers (reflectance RGB, CHM, boundaries), threshold masks for non-tree classes, reference points by class, and the classified image with reference points overlay.
 
-### 6.3 `scripts/clbj_rf_classification_v3.ipynb`
+### 6.3 `scripts/archive/clbj_rf_classification_v3.ipynb`
 
 **Purpose.** Phase 3 of the CLBJ random forest classification. The notebook uses the same 2022 BRDF-corrected reflectance data as Phase 2. It builds the tree training points from VST data of 2022-04 to 2022-12 and evaluates the classifier with leave-one-plot-out cross-validation. Each VST plot is one fold. The classifier trains on all other plots and predicts the held-out plot. This measures how well the classifier works at plots that it has not seen. A random split of stems puts stems of the same plot in the training and test sets, and it gives an accuracy that is too high.
 
@@ -138,7 +140,7 @@ GEE asset IDs: the same as Phase 2 (section 6.2).
 
 **How to run.**
 
-1. In JupyterLab, open `scripts/clbj_rf_classification_v3.ipynb` and select the `neon-gee-rf` kernel.
+1. In JupyterLab, open `scripts/archive/clbj_rf_classification_v3.ipynb` and select the `neon-gee-rf` kernel.
 2. In the setup cell, set `PROJECT_ID` to your own Google Cloud project ID.
 3. Use Kernel > Restart Kernel and Run All Cells. The location queries take a few minutes. The cross-validation trains one random forest for each plot (5 classifiers), so it takes longer than the single classifier in Phase 2. I did not measure the run time or the Earth Engine compute use.
 
@@ -151,7 +153,7 @@ GEE asset IDs: the same as Phase 2 (section 6.2).
 
 It shows four interactive `geemap` maps: input data layers, the manually selected non-tree points, reference points by class, and the classified image.
 
-### 6.4 `scripts/clbj_rf_classification_v4.ipynb`
+### 6.4 `scripts/archive/clbj_rf_classification_v4.ipynb`
 
 **Purpose.** Work in progress. Copy of v3 with step-wise changes to improve the tree accuracy. Each step keeps the leave-one-plot-out cross-validation of v3, so the results are comparable. The step-wise tests are complete. The final settings (the defaults in the notebook) are `BUFFER_M = 2`, `OVERSAMPLE = False`, and `BAND_SELECTION = 'stride'` with `BAND_STRIDE = 10` (40 bands). The expected tree accuracy with these settings is 55.6% (35 of 63 stems). The baseline is 65.1%.
 
@@ -178,7 +180,7 @@ Read the cell "Compare the Tree Accuracy with the Baseline" after each run. It p
 
 **Smoke test of step 3 (2026-11-28).** The function `select_bands` ran in all three modes on a synthetic `FeatureCollection` (40 samples, 40 reflectance bands, the CHM, one informative band). `'all'` returned 41 bands, `'stride'` with a stride of 5 returned 9 bands, and `'importance'` with `N_TOP_BANDS = 5` returned 5 bands and ranked the informative band first. I did not run the full notebook.
 
-### 6.5 `scripts/clbj_rf_classification_v5.ipynb`
+### 6.5 `scripts/archive/clbj_rf_classification_v5.ipynb`
 
 **Purpose.** Phase 5. Copy of v4 with its final settings, and with a new VST selection. v5 downloads VST data from 2021-11 to 2022-12. For each individual, it keeps the apparent individual record that is closest to the AOP flight (`FLIGHT_DATE = '2022-05-06'`). It uses only individuals with a record at most `MAX_DAYS_FROM_FLIGHT = 200` days from the flight. Both settings are in the VST download cell (Step 2). The result is 149 tree stems in 10 plots (JUVI 26, QUMA3 29, QUST 79, SILA20 5, ULCR 10), so there are 10 folds and five tree classes.
 
@@ -204,7 +206,7 @@ conda run -n neon-gee-rf python scripts/vst_bout_check.py [FLIGHT_DATE]
 
 `FLIGHT_DATE` is optional (format `YYYY-MM-DD`). The default is `2022-05-06`. The first run downloads the data (about 1 minute). Later runs read the cache.
 
-**Outputs.** Printed tables. CSV files in `data/vst_clbj/` (git does not track them): the three tables that the script uses, and `closest_record_per_individual.csv`. To download again, delete the folder `data/vst_clbj/`.
+**Outputs.** Printed tables. CSV files in `data/vst_clbj/` (git does not track them). The file names start with the site code: `CLBJ_vst_apparentindividual.csv`, `CLBJ_vst_mappingandtagging.csv`, `CLBJ_vst_perplotperyear.csv` (raw NEON tables), and `CLBJ_closest_record_per_individual.csv` (the closest record to the flight for each individual, with the filter flags). The folder also has a `README.txt` that names the site and the data product. Older runs used names without the prefix. The script renames those files when it starts. To download again, delete the folder `data/vst_clbj/`.
 
 ### 6.7 `scripts/vst_site_survey.py`
 
@@ -219,7 +221,7 @@ conda run -n neon-gee-rf python scripts/vst_site_survey.py
 conda run -n neon-gee-rf python scripts/vst_site_survey.py --sites CLBJ HARV
 ```
 
-The first command runs all sites (about 50 downloads; I did not measure the run time or the download size). The second command runs the listed sites only. The script saves each download in `data/vst_survey/`, so a second run does not download again.
+The first command runs all sites (about 50 downloads; I did not measure the run time or the download size). The second command runs the listed sites only. The script saves each download in `data/vst_survey/<SITE>_<first month>_<last month>/` (for example `WREF_2021-12_2026-02/`), so a second run does not download again. Each folder has the raw tables `<SITE>_vst_apparentindividual.csv` and `<SITE>_vst_mappingandtagging.csv`, and a `README.txt` with the site, the data product, and the download window. Caches of older runs had file names without the site code. The script renames those files when it reads the cache.
 
 **Outputs.** A printed table and two CSV files in `output/` (git does not track them): `vst_site_survey.csv` (one row for each site and year) and `vst_site_survey_species.csv` (one row for each site, year, and species).
 
@@ -236,7 +238,7 @@ The first command runs all sites (about 50 downloads; I did not measure the run 
 
 **Smoke test (2026-11-30, sites CLBJ, HARV, and STEI, with the CSV).** CLBJ 2022 (2022-05-06) gave 5 species, 149 stems, 10 plots, baseline 0.53. This is the same as notebook v5. Other rows: CLBJ 2025: 7 species, 191 stems, 17 plots, baseline 0.61. HARV 2025 (2025-08-28): 11 species, 928 stems, 20 plots, baseline 0.31. STEI 2025 (2025-06-28): 7 species, 754 stems, 15 plots, baseline 0.71. The CSV dates and the file-name dates differ by 0 to 4 days in these sites. STEI 2017 has 1,162 individuals in the window and 0 stems that pass the filters. I did not find out why. These counts are not accuracies. I did not run the other sites.
 
-### 6.8 `scripts/wref_rf_classification_v1.ipynb`
+### 6.8 `scripts/archive/wref_rf_classification_v1.ipynb`
 
 **Purpose.** Copy of notebook v5 for a new site: WREF (Wind River Experimental Forest, domain D16), flight year 2022. The method of v5 does not change (closest VST record to the flight, leave-one-plot-out cross-validation, `BUFFER_M = 2`, `OVERSAMPLE = False`, `BAND_SELECTION = 'stride'`). Reason for the site: see `docs/PLAN.md`, section "Site survey result". The 2022 flight is the only WREF flight with the whole area under less than 10% cloud cover (the band `Weather_Quality_Indicator` has the value 1 for all pixels of the TOS boundary).
 
@@ -251,6 +253,8 @@ The first command runs all sites (about 50 downloads; I did not measure the run 
 - A cell at the end of Step 5 that saves the results of each run as CSV files in `output/runs/` (git does not track `output/`). The label of a run is made from its settings, for example `WREF_2022_buf2_stride10_cvplot_treeonly`. Files: `<label>_predictions.csv` (one row for each held-out point: plot, reference, predicted, canopy position, VST height, CHM), `_confusion.csv`, `_per_class.csv`, `_folds.csv`, `_by_position.csv`, `_by_ratio.csv`, `_stems_by_plot.csv`. It also adds one row to `output/runs/run_summary.csv` (settings, tree accuracy, baseline, kappa) for each label. A second run with the same settings replaces the files and the row of that label. The setting `RUN_NOTE` adds a remark to the row.
 
 **Inputs, prerequisites, and how to run.** Same as v3 (section 6.3), including the `NEON_TOKEN` environment variable. The location queries run for every plot-point combination of the site and take several minutes. The cross-validation trains one random forest for each plot (18 classifiers). I did not measure the run time or the Earth Engine compute use. The notebook stores no outputs. Clear the outputs before you commit.
+
+**CSV files for inspection outside Jupyter (added 2026-12-03).** The notebook saves three tables in `output/` (git does not track this folder). The file names start with the site and the year: `WREF_2022_vst_individuals.csv` (every individual with a VST record in the window; the column `used_in_classifier` shows the stems that passed the filters and the species rule), `WREF_2022_reference_points.csv` (the reference points with the class, fold, longitude, latitude, and the VST fields of the stems; the non-tree points have the IDs `GRSS_01`, `WATR_01`, `SHADE_01`, and so on), and, in the run files of `output/runs/`, `<label>_predictions.csv`, which now also has the `individualID`, the longitude, and the latitude of each held-out point.The notebook finds the repository folder (the folder with `environment.yml`). If it does not find it, it saves in `output/` in the current folder. I tested the cells with the cached CLBJ tables and a stub for the Earth Engine call (`all_points.getInfo()`). I did not run the new cells in Jupyter with Earth Engine, and I did not run the changed cross-validation cell.
 
 **Smoke test (2026-11-30).** I ran the code cells from the setup to the predictor extraction in one Python session, with the location API cell skipped and with fake stem coordinates inside the TOS boundary. All cells ran without error. The VST selection gave 514 stems in 18 plots before the species rule, and 504 stems after it (ABAM 115, PSMEM 162, TABR2 16, THPL 22, TSHE 189). The survey script gave 506 stems (PSMEM 164). The 2 stems of difference probably come from the shorter download window (the latest mapping record can have another taxon). I did not check this. One fold ran with the new columns (`canopyPosition`, `height`, `CHM`). The candidate cell gave 60 candidates for SHADE, 26 for GRSS, and 0 for WATR. I did not run the location API cell, the cross-validation, or the maps with real stem positions.
 
@@ -269,5 +273,7 @@ The first command runs all sites (about 50 downloads; I did not measure the run 
 **What it does not have** (compared with v5): oversampling, band importance and other band selection modes, the comparison of runs, the resubstitution accuracy, and the cell with the bands of each fold. Window size, oversampling, and band selection were tested in v4 and v5. None of them beat the baseline.
 
 **Inputs, prerequisites, and how to run.** Same as v3 (section 6.3), including the `NEON_TOKEN` environment variable. The location queries take several minutes. The cross-validation trains 10 classifiers. I did not measure the run time or the Earth Engine compute use. The notebook stores no outputs. Clear the outputs before you commit.
+
+**CSV files for inspection outside Jupyter (added 2026-12-03).** The notebook saves three tables in `output/` (git does not track this folder). The file names start with the site and the year: `CLBJ_2022_vst_individuals.csv` (every individual with a VST record in the window; the column `used_in_classifier` shows the stems that passed the filters and the species rule), `CLBJ_2022_reference_points.csv` (the reference points with the class, fold, longitude, latitude, and the VST fields of the stems; the non-tree points have the IDs `GRSS_01`, `WATR_01`, `SHADE_01`, and so on), `CLBJ_2022_cv_predictions.csv` (one row for each held-out point: reference class, predicted class, `correct`, plot, fold, longitude, latitude, height). The notebook finds the repository folder (the folder with `environment.yml`). If it does not find it, it saves in `output/` in the current folder. I tested the cells with the cached CLBJ tables and a stub for the Earth Engine call (`all_points.getInfo()`). I did not run the new cells in Jupyter with Earth Engine, and I did not run the changed cross-validation cell.
 
 **Smoke test (2026-11-30).** I ran the code cells from the setup to the predictor extraction in one Python session. I skipped the location API cell and used fake stem coordinates inside the TOS boundary. All cells ran without error. The counts match v5: 149 tree stems in 10 plots, 179 reference points, 178 samples after one shade point was dropped (no valid pixel in the window). One fold ran with the 40 predictor bands. I did not run the cross-validation, the maps, or the cells after the cross-validation.
