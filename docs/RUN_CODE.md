@@ -277,3 +277,23 @@ The first command runs all sites (about 50 downloads; I did not measure the run 
 **CSV files for inspection outside Jupyter (added 2026-12-03).** The notebook saves three tables in `output/` (git does not track this folder). The file names start with the site and the year: `CLBJ_2022_vst_individuals.csv` (every individual with a VST record in the window; the column `used_in_classifier` shows the stems that passed the filters and the species rule), `CLBJ_2022_reference_points.csv` (the reference points with the class, fold, longitude, latitude, and the VST fields of the stems; the non-tree points have the IDs `GRSS_01`, `WATR_01`, `SHADE_01`, and so on), `CLBJ_2022_cv_predictions.csv` (one row for each held-out point: reference class, predicted class, `correct`, plot, fold, longitude, latitude, height). The notebook finds the repository folder (the folder with `environment.yml`). If it does not find it, it saves in `output/` in the current folder. I tested the cells with the cached CLBJ tables and a stub for the Earth Engine call (`all_points.getInfo()`). I did not run the new cells in Jupyter with Earth Engine, and I did not run the changed cross-validation cell.
 
 **Smoke test (2026-11-30).** I ran the code cells from the setup to the predictor extraction in one Python session. I skipped the location API cell and used fake stem coordinates inside the TOS boundary. All cells ran without error. The counts match v5: 149 tree stems in 10 plots, 179 reference points, 178 samples after one shade point was dropped (no valid pixel in the window). One fold ran with the 40 predictor bands. I did not run the cross-validation, the maps, or the cells after the cross-validation.
+
+### 6.10 `scripts/validate_stem_positions.R` and `scripts/compare_stem_positions.py`
+
+**Purpose.** Check the stem positions of the notebooks (location API, then `easting + stemDistance × sin(azimuth)` and `northing + stemDistance × cos(azimuth)`, then `pyproj`) against the R package geoNEON (`getLocTOS`). The notebooks do not use geoNEON.
+
+**Inputs.** The cache `data/vst_survey/<SITE>_<window>/<SITE>_vst_mappingandtagging.csv` (made by `vst_site_survey.py`). The R script needs the package geoNEON: `remotes::install_github("NEONScience/NEON-geolocation/geoNEON")`. `NEON_TOKEN` is optional (read, never printed).
+
+**Commands.**
+
+```
+Rscript scripts/validate_stem_positions.R CLBJ 100 20
+conda run -n neon-gee-rf python scripts/compare_stem_positions.py CLBJ
+```
+
+The R arguments are the site, the number of mapped records (0 = all), and the number of `tag only` records. The R script takes about 10 seconds for 120 records. The Python script queries the location API for each plot point. This is slow (several minutes) and the script keeps the answers in `output/<SITE>_point_locations.json`. If `pyproj` reports "no database context", start Python from an activated environment, or set `PROJ_DATA` to `<env>/Library/share/proj`.
+
+**Outputs** (in `output/`, git does not track them): `<SITE>_geoNEON_stem_positions.csv`, `<SITE>_stem_position_comparison.csv`, `<SITE>_point_locations.json`.
+
+**Result (2026-12-03, CLBJ, 100 random mapped records and 20 `tag only` records).** The positions of geoNEON and of the notebook method are the same: the largest horizontal difference is 0.0 m (the longitude and latitude differ by 6e-14 degrees at most). geoNEON gives no position for the 20 `tag only` records. The `adjCoordinateUncertainty` of geoNEON is 0.69 m to 0.77 m. I did not test the other 733 mapped records or another site.
+

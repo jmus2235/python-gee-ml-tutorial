@@ -14,6 +14,8 @@ Open [scripts/clbj_rf_classification_tutorial.ipynb](scripts/clbj_rf_classificat
 
 The notebooks in [scripts/archive/](scripts/archive/) are the project record of the phases below. They are not part of the tutorial.
 
+The tutorial notebook saves three CSV files in `output/` (for example in Excel or in GIS software): `CLBJ_2022_vst_individuals.csv` (all VST individuals in the window; the column `used_in_classifier` marks the 149 stems that the classifier used), `CLBJ_2022_reference_points.csv`, and `CLBJ_2022_cv_predictions.csv` (the result for each held-out point, with coordinates). The stem positions of the notebook agree with the R package geoNEON (largest difference 0.0 m in 100 random mapped records; see section 6.10 of [docs/RUN_CODE.md](docs/RUN_CODE.md)). At CLBJ, 2,755 of 3,588 VST records are `tag only` (NEON did not map them), so they have no position.
+
 ## Headline results
 
 **Phase 1: Parity port** (CLBJ 2017, 10 classes, pre-made training data)
